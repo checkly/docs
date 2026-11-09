@@ -1,0 +1,102 @@
+---
+title: 'Alert sources'
+description: 'Send alerts from Grafana, Alertmanager or any tool that can post a webhook to Checkly, and page the right people.'
+sidebarTitle: 'Alert sources'
+canonical: 'https://www.checklyhq.com/docs/communicate/incident-response/alert-sources/'
+---
+
+An alert source is a URL that receives alerts from one of your tools. Each alert that arrives is either opened as a new alert or added to one that is already open, and is then routed to an [escalation policy](/communicate/on-call/escalation-policies).
+
+Alert sources live under **Incident response** → **Alerts** → **Sources**.
+
+![The Sources tab with two alert sources](/images/docs/images/incident-response/ir_alert_sources.png)
+
+## Source types
+
+| Type | Use it for |
+| --- | --- |
+| **Grafana / Alertmanager** | Grafana alerting contact points and Prometheus Alertmanager receivers. |
+| **Webhook** | Any other tool that can send a JSON `POST` request. |
+
+## Create an alert source
+
+1. Go to **Alerts** → **Sources** and click **New alert source**.
+2. Enter a name.
+3. Pick the **Type**.
+4. Pick a **Default escalation policy**. It pages people when no [routing rule](/communicate/incident-response/routing) matches. Without one, alerts that no rule matches are recorded and nobody is paged.
+5. Click **Create alert source**.
+
+![Creating an alert source](/images/docs/images/incident-response/ir_new_alert_source.png)
+
+## Connect your tool
+
+Open the alert source. The **Settings** tab shows the **Alert source URL** and the setup steps for its type.
+
+![The settings of an alert source](/images/docs/images/incident-response/ir_alert_source_settings.png)
+
+The URL is the only credential for the source, so treat it like a password. It is masked by default: click the eye icon to show it, or the copy icon to copy it. If the URL leaks, click **Rotate URL** to replace it. Then update your tool, because the old URL stops working.
+
+### Grafana and Alertmanager
+
+1. In Grafana, add a contact point of type **Webhook**.
+2. Paste the alert source URL as its URL, with method `POST`.
+3. Point a notification policy at the contact point.
+
+Alertmanager works the same way: add a webhook receiver with the alert source URL.
+
+### Webhook
+
+Send a JSON `POST` request to the alert source URL:
+
+```bash
+curl -X POST '<alert source URL>' \
+  -H 'Content-Type: application/json' \
+  -d '{"title": "Disk almost full", "status": "firing", "dedupeKey": "disk-full-web-01"}'
+```
+
+| Field | Required | What it does |
+| --- | --- | --- |
+| `title` | Yes | The alert title. |
+| `status` | Yes | `firing` opens or updates an alert. `resolved` resolves it. |
+| `dedupeKey` | Yes | Identifies the alert. Use the same key for every update about the same problem, so repeats count as one alert. |
+| `severity` | No | Sets the alert's [priority](#priority). |
+| `description` | No | More detail about the alert. |
+| `url` | No | A link back to the alert in your tool. |
+
+## Priority
+
+Checkly sets each alert's priority from the severity your tool sends. P1 is the most urgent.
+
+| Severity | Priority |
+| --- | --- |
+| `critical`, `sev1`, `p1` | P1 |
+| `error`, `high`, `sev2`, `p2` | P2 |
+| `warning`, `warn`, `sev3`, `p3` | P3 |
+| `minor`, `sev4`, `p4` | P4 |
+| `info`, `low`, `sev5`, `p5` | P5 |
+
+Any other severity leaves the alert without a priority. For Grafana and Alertmanager, add a `severity` label to your alert rules. You can use priority in [routing rules](/communicate/incident-response/routing).
+
+## Turn a source off
+
+Under **Status**, switch off **Receiving alerts**. While it is off, the source rejects incoming alerts. Switch it back on to receive alerts again.
+
+## Events
+
+The **Events** tab logs every request the source receives, so you can check that your tool is connected.
+
+![The Events tab of an alert source](/images/docs/images/incident-response/ir_alert_source_events.png)
+
+Filter the log with **Search events**, the **Received** time range and **Outcome**. Click **View** on a row to open the **Request details**, including the raw request.
+
+| Outcome | Meaning |
+| --- | --- |
+| **Received** | The request arrived and is being processed. |
+| **Opened** | The request opened a new alert. |
+| **Updated** | The request repeated an alert that is already open. |
+| **Resolved** | The request resolved an open alert. |
+| **Ignored** | The request was valid but changed nothing, for example a Grafana test notification or an update the alert already received. |
+| **Rejected** | The request was refused, for example because the body is not valid or the source is turned off. |
+| **Error** | Checkly could not process the request. |
+
+After setting up your tool, send a test notification from it and check the **Events** tab for its receipt and outcome.

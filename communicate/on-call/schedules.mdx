@@ -1,0 +1,80 @@
+---
+title: 'On-call schedules'
+description: 'Create on-call schedules with rotations, handoff times and coverage hours, and see who is on call in the calendar.'
+sidebarTitle: 'Schedules'
+canonical: 'https://www.checklyhq.com/docs/communicate/on-call/schedules/'
+---
+
+A schedule decides who is on call at any moment. It belongs to one team and uses one timezone. Inside a schedule, one or more [rotations](#rotations) define who takes turns and when.
+
+## Create a schedule
+
+1. Go to **Incident response** → **On-call** → **Schedules** and click **New schedule**.
+2. Enter a **Name**.
+3. Pick the **Timezone**. Handoff times and coverage hours are read in this zone.
+4. Pick the **Team** that owns the schedule.
+5. Set up the first rotation. See [Rotations](#rotations).
+6. Click **Create schedule**.
+
+To add more rotations before you save, click **Add rotation**.
+
+![Creating a schedule with one weekly rotation](/images/docs/images/on-call/oncall_new_schedule.png)
+
+The preview under the rotation shows the first three weeks, so you can check the order and handoffs before you save.
+
+## Rotations
+
+A rotation is a list of people who take turns. Each rotation has these settings:
+
+| Setting | What it does |
+| --- | --- |
+| **People, in order** | Who takes shifts, in order. The first person is marked **First up**. Drag or use the arrows to reorder. |
+| **Rotate every** | The shift length: a number of hours, days, weeks or months. |
+| **Starts & handoffs** | The date and time of the first shift. Every handoff happens at this time of day. |
+| **Only certain days and hours** | Limits the rotation to set days and hours, for example **Weekdays** from 09:00 until 17:00. Outside those hours, this rotation has nobody on call. |
+
+To rename a rotation, click the pencil icon next to its name.
+
+When a schedule has several rotations, the people from every rotation that has a shift at that moment are on call together. Use **Only certain days and hours** to build, for example, a weekly rotation plus a business hours backup.
+
+### Edit rotations
+
+Open a schedule and go to the **Rotations** tab. Change a rotation's settings and click **Save changes**. Use **Reorder** to change the order of the rotations, and **Add rotation** to add another.
+
+![The Rotations tab of a schedule](/images/docs/images/on-call/oncall_schedule_rotations.png)
+
+### Retire, restore or delete a rotation
+
+To stop using a rotation, click **Retire rotation**. Choose when it ends under **Retire from**. Checkly shows whether retiring leaves a coverage gap. Past shifts and other rotations are unchanged. A schedule always keeps at least one usable rotation.
+
+A retired rotation stays on the **Rotations** tab, marked **Retired**, so its past shifts remain visible.
+
+- Click **Restore** to bring it back.
+- Click **Delete** to remove it. Its past shifts, overrides and coverage requests are removed from the schedule. This cannot be undone.
+
+A rotation that an escalation policy pages directly cannot be deleted. Change those policies first.
+
+## Calendar
+
+The **Calendar** tab shows who is on call. Each rotation has its own row, overrides appear below them, and the **Final** row shows who is actually on call after overrides.
+
+![The schedule calendar in week view](/images/docs/images/on-call/oncall_schedule_calendar.png)
+
+- Switch between **Day**, **Week**, **Month** and **List** views.
+- Use **Today** and the arrows to move through time, and the date picker to jump to a date.
+- Filter by rotation with **All rotations**, or by person with **Anyone**.
+- Change the timezone the calendar is shown in with the timezone picker. This does not change the schedule's own timezone.
+- Click **Hide details** to show only the **Final** row.
+
+The legend below the calendar shows how many hours each person is on call in the visible range.
+
+The **List** view shows the same shifts as a list. From your own shifts, in the calendar or the list, you can **Request coverage**. See [Coverage requests](/communicate/on-call/overrides-and-coverage#coverage-requests).
+
+To add the schedule to your calendar app, click **Subscribe**. See [Calendar subscriptions](/communicate/on-call/my-on-call#subscribe-in-your-calendar-app).
+
+## Schedule settings
+
+The **Settings** tab holds the schedule's name, timezone and owning team.
+
+- **Archive schedule** stops the schedule. An archived schedule keeps its history, but nobody is on call. Click **Restore schedule** to use it again.
+- **Delete schedule** removes the schedule with its rotations, overrides and coverage requests. This cannot be undone. A schedule that an escalation policy pages cannot be deleted. Change those policies first.

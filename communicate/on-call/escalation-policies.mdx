@@ -1,0 +1,62 @@
+---
+title: 'Escalation policies'
+description: 'Define who is paged when an alert arrives, in which order, and how long to wait before escalating.'
+sidebarTitle: 'Escalation policies'
+canonical: 'https://www.checklyhq.com/docs/communicate/on-call/escalation-policies/'
+---
+
+An escalation policy decides who is paged for an alert, and what happens when nobody responds. It is a list of steps. Each step pages one or more targets, then waits. If nobody acknowledges the alert in time, the next step runs.
+
+Escalation policies live under **Incident response** → **On-call** → **Escalation policies**. The same list is also a tab on the **Alerts** page.
+
+![An escalation policy with two steps](/images/docs/images/on-call/oncall_escalation_policy.png)
+
+## Create an escalation policy
+
+1. Go to **Escalation policies** and click **New policy**.
+2. Enter a name. Click **Add description** to add a short note.
+3. Under **Owning team**, pick the team responsible for the policy. Steps can page anyone in the account, not only this team.
+4. Set up the first step. See [Steps](#steps).
+5. Click **Add step** for each further step.
+6. Click **Create policy**.
+
+## Steps
+
+Under **Page**, add one or more targets to a step with **Add person, schedule or team**:
+
+| Target | Who is paged |
+| --- | --- |
+| **Person** | One account member. |
+| **Schedule** | **Whoever is on call** in the schedule, or only whoever is on call in one of its rotations. |
+| **Team** | The team's members. |
+
+All targets in a step are paged at the same time. Each person is reached through their own [notification settings](/communicate/on-call/notification-settings).
+
+### Delays
+
+Each step ends with **If not acknowledged within**. Enter a number and choose **minutes** or **hours**. When that time passes and nobody has acknowledged the alert, the policy escalates to the next step.
+
+### Repeat
+
+On the last step, select **Repeat from step 1** and choose how many times to run the steps again. After the last repeat, paging stops and the alert is marked **Unanswered**.
+
+Acknowledging or resolving the alert stops the policy. See [Alerts](/communicate/incident-response/alerts).
+
+To reorder steps, drag them or use the arrows. To remove a step, click its delete icon.
+
+## Who would be paged
+
+The **Who would be paged** panel shows what the policy does if an alert came in now: who each step pages, and when. Use it to check that every step reaches someone. A policy whose steps reach nobody is marked **Pages nobody** in the list.
+
+## Where a policy is used
+
+A policy pages people only when an alert reaches it. That happens in two places:
+
+- An [alert source](/communicate/incident-response/alert-sources) uses the policy as its **Default escalation policy**.
+- A [routing rule](/communicate/incident-response/routing) sends matching alerts to the policy.
+
+The **Used by** panel on the policy page lists both, with a link to each.
+
+## Delete a policy
+
+Click **Delete policy** at the bottom of the policy page. A policy that alert sources or routing rules use cannot be deleted. Change or remove the policy on those first.

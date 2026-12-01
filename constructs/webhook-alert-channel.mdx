@@ -148,6 +148,44 @@ new WebhookAlertChannel('webhook-channel-1', {
 Secret token that you can use to validate the authenticity of the webhook and its payload. [Learn more about webhook secrets.](/integrations/alerts/webhooks#webhook-secrets)
 </ResponseField>
 
+<ResponseField name="webhookType" type="string">
+The integration this webhook sends to. Leave it out for a plain webhook. Set it when the webhook sends to an integration that has no dedicated construct, so that Checkly shows and handles the channel as that integration.
+
+The values are `WEBHOOK_CORALOGIX`, `WEBHOOK_DISCORD`, `WEBHOOK_FIREHYDRANT`, `WEBHOOK_GITLAB_ALERT`, `WEBHOOK_ILERT`, `WEBHOOK_INCIDENTIO`, `WEBHOOK_MSTEAMS`, `WEBHOOK_ROOTLY`, `WEBHOOK_SPIKESH`, `WEBHOOK_SPLUNK` and `WEBHOOK_TELEGRAM`. For incident.io, MS Teams and Telegram, use the dedicated [`IncidentioAlertChannel`](/constructs/incidentio-alert-channel), [`MSTeamsAlertChannel`](/constructs/msteams-alert-channel) and [`TelegramAlertChannel`](/constructs/telegram-alert-channel) constructs.
+
+See [Rootly](#rootly) for an example.
+</ResponseField>
+
+## Integration examples
+
+### Rootly
+
+Sends alerts to a Rootly service, team or escalation policy. This is the same channel that the Rootly form in the Checkly web app creates. To get the secret and the target ID, follow steps 1 and 2 of the [Rootly integration guide](/integrations/incident-management/rootly).
+
+```ts
+import { WebhookAlertChannel } from 'checkly/constructs'
+
+const rootlyChannel = new WebhookAlertChannel('rootly-channel-1', {
+  name: 'Rootly',
+  webhookType: 'WEBHOOK_ROOTLY',
+  method: 'POST',
+  // Replace Service with Group for a team, or with EscalationPolicy for an escalation policy.
+  url: 'https://webhooks.rootly.com/webhooks/incoming/checkly_webhooks/notify/Service/<ROOTLY_TARGET_ID>',
+  headers: [{ key: 'secret', value: '<ROOTLY_SECRET>' }],
+  template: `{
+  "alert_type": "{{ALERT_TYPE}}",
+  "check_id": "{{CHECK_ID}}",
+  "check_result_id": "{{CHECK_RESULT_ID}}",
+  "check_name": "{{CHECK_NAME}}",
+  "alert_title": "{{ALERT_TITLE}}",
+  "started_at": "{{STARTED_AT}}",
+  "link": "{{RESULT_LINK}}"
+}`,
+})
+```
+
+Rootly reads the secret from the `secret` header. Do not put it in `webhookSecret`: that option signs the request body and does not send the secret itself.
+
 ### General alert channel options
 
 <AlertChannelOptionsText />

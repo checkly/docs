@@ -1,5 +1,5 @@
 ---
-title: 'Rootly Alert Channel'
+title: 'RootlyAlertChannel Construct'
 description: 'Learn how to configure Rootly alert channels with the Checkly CLI.'
 sidebarTitle: 'Rootly'
 canonical: 'https://www.checklyhq.com/docs/constructs/rootly-alert-channel/'
@@ -8,42 +8,41 @@ canonical: 'https://www.checklyhq.com/docs/constructs/rootly-alert-channel/'
 import AlertChannelOptionsText from '/snippets/alert-channel-options-text.mdx';
 import AlertChannelPlanIntegrationNote from '/snippets/alert-channel-plan-integration-note.mdx';
 
+
 <Tip>
 For general information about alerting, see our docs on [the Rootly integration](/integrations/incident-management/rootly) and [alerting with Checkly](/communicate/alerts/overview/).
 </Tip>
 
-Sends alerts to a Rootly service, team or escalation policy. Rootly has no construct of its own: use a [`WebhookAlertChannel`](/constructs/webhook-alert-channel) with `webhookType: 'WEBHOOK_ROOTLY'`. This creates the same channel as the Rootly form in the Checkly web app.
+Sends alerts to a Rootly service, team or escalation policy.
 
-To get the secret and the target ID, follow steps 1 and 2 of the [Rootly integration guide](/integrations/incident-management/rootly).
+<CodeGroup>
 
-```ts
-import { WebhookAlertChannel } from 'checkly/constructs'
+```ts Basic Example
+import { RootlyAlertChannel } from 'checkly/constructs'
 
-const rootlyChannel = new WebhookAlertChannel('rootly-channel-1', {
-  name: 'Rootly',
-  webhookType: 'WEBHOOK_ROOTLY',
-  method: 'POST',
-  url: 'https://webhooks.rootly.com/webhooks/incoming/checkly_webhooks/notify/Service/<ROOTLY_TARGET_ID>',
-  headers: [{ key: 'secret', value: '<ROOTLY_SECRET>' }],
-  template: `{
-  "alert_type": "{{ALERT_TYPE}}",
-  "check_id": "{{CHECK_ID}}",
-  "check_result_id": "{{CHECK_RESULT_ID}}",
-  "check_name": "{{CHECK_NAME}}",
-  "alert_title": "{{ALERT_TITLE}}",
-  "started_at": "{{STARTED_AT}}",
-  {{#if AI_ANALYSIS_CLASSIFICATION}}
-  "ai_classification": "{{AI_ANALYSIS_CLASSIFICATION}}",
-  "ai_root_cause": "{{AI_ANALYSIS_ROOT_CAUSE}}",
-  "ai_link": "{{AI_ANALYSIS_LINK}}",
-  {{/if}}
-  "link": "{{RESULT_LINK}}"
-}`,
-  sendRecovery: true,
-  sendFailure: true,
-  sendDegraded: false,
+const rootlyChannel = new RootlyAlertChannel('rootly-channel-1', {
+  name: 'ACME alerts',
+  url: 'https://webhooks.rootly.com/webhooks/incoming/checkly_webhooks/notify/Service/xxxxx',
+  secret: 'xxxxx45afe73'
 })
 ```
+
+```ts Advanced Example
+import { RootlyAlertChannel } from 'checkly/constructs'
+
+const rootlyChannel = new RootlyAlertChannel('rootly-channel-1', {
+  name: 'ACME alerts',
+  url: 'https://webhooks.rootly.com/webhooks/incoming/checkly_webhooks/notify/EscalationPolicy/xxxxx',
+  secret: 'xxxxx45afe73',
+  sendRecovery: true,
+  sendFailure: true,
+  sendDegraded: true,
+  sslExpiry: true,
+  sslExpiryThreshold: 30,
+})
+```
+
+</CodeGroup>
 
 <Note>
   If you need to reference existing alert channels that were created outside of your CLI project, use [`fromId()`](/constructs/alert-channel#using-fromid-to-reference-an-existing-channel).
@@ -53,38 +52,51 @@ const rootlyChannel = new WebhookAlertChannel('rootly-channel-1', {
 
 ## Configuration
 
-### Rootly options
+### Rootly alert channel options
 
 <ResponseField name="name" type="string" required>
-Friendly name for the alert channel.
+Friendly name to recognise the integration.
 </ResponseField>
 
-<ResponseField name="webhookType" type="string" required>
-Set it to `WEBHOOK_ROOTLY`. Checkly then shows and handles the channel as a Rootly channel.
+<ResponseField name="url" type="string" required>
+The Rootly webhook URL: `https://webhooks.rootly.com/webhooks/incoming/checkly_webhooks/notify/<TYPE>/<ID>`. Replace `<TYPE>` with `Service` for a service, `Group` for a team or `EscalationPolicy` for an escalation policy, and `<ID>` with the ID of the target in Rootly.
 </ResponseField>
 
-<ResponseField name="method" type="string" required>
-Set it to `POST`.
+<ResponseField name="secret" type="string" required>
+The secret of the Checkly alert source in Rootly. Checkly sends it in the `secret` header of each request.
 </ResponseField>
 
-<ResponseField name="url" type="URL | string" required>
-`https://webhooks.rootly.com/webhooks/incoming/checkly_webhooks/notify/<TYPE>/<ID>`. Replace `<TYPE>` with the type of the target:
+<ResponseField name="payload" type="string">
+The payload sent to the target URL when an alert is triggered. If this is not specified, we'll send a default payload with the alert type, check details and a link to the result.
 
-- `Service` for a service
-- `Group` for a team
-- `EscalationPolicy` for an escalation policy
+We have [handlebar helpers and variables](/integrations/alerts/webhooks/#using-variables) available for building custom payloads.
 
-Replace `<ID>` with the ID of the target in Rootly.
-</ResponseField>
+Here's an example payload, using the default one that we provide:
 
-<ResponseField name="headers" type="array" required>
-`[{ key: 'secret', value: '<ROOTLY_SECRET>' }]`, with the secret that Rootly gives you for the Checkly alert source.
-
-Do not put the Rootly secret in `webhookSecret`. That option signs the request body and does not send the secret itself.
-</ResponseField>
-
-<ResponseField name="template" type="string">
-The request body. The example above uses the default Rootly payload of the Checkly web app. You can use [Handlebars-style template variables](/integrations/alerts/webhooks#using-variables) to change it.
+{/* typecheck-wrap: RootlyAlertChannel */}
+```ts highlight={5-19}
+new RootlyAlertChannel('rootly-channel-1', {
+  name: 'ACME alerts',
+  url: 'https://webhooks.rootly.com/webhooks/incoming/checkly_webhooks/notify/Service/xxxxx',
+  secret: 'xxxxx45afe73',
+  payload: `
+    {
+      "alert_type": "{{ALERT_TYPE}}",
+      "check_id": "{{CHECK_ID}}",
+      "check_result_id": "{{CHECK_RESULT_ID}}",
+      "check_name": "{{CHECK_NAME}}",
+      "alert_title": "{{ALERT_TITLE}}",
+      "started_at": "{{STARTED_AT}}",
+      {{#if AI_ANALYSIS_CLASSIFICATION}}
+      "ai_classification": "{{AI_ANALYSIS_CLASSIFICATION}}",
+      "ai_root_cause": "{{AI_ANALYSIS_ROOT_CAUSE}}",
+      "ai_link": "{{AI_ANALYSIS_LINK}}",
+      {{/if}}
+      "link": "{{RESULT_LINK}}"
+    }
+    `
+})
+```
 </ResponseField>
 
 ### General alert channel options

@@ -1,0 +1,326 @@
+---
+title: Monitor your MCP server with Checkly
+sidebarTitle: Monitor an MCP server
+description: An HTTP 200 does not mean your MCP server works. MCP hides its failures inside successful responses, so assert the handshake, the tool list, and a real tool call from three regions.
+canonical: 'https://www.checklyhq.com/docs/guides/monitor-mcp-server/'
+---
+
+import GuideAgentIntro from '/snippets/guide-agent-intro.mdx'
+import { CopyPromptButton } from '/snippets/copy-prompt-button.jsx'
+
+{/* TODO before publish: end-state screenshot of the deployed MCP server health check, captured with npm run guides:screenshots -- --tags=guide-monitor-mcp-server, then embedded here in a <Frame>. */}
+
+By the end of this guide you have a Checkly Multistep check that connects to your remote MCP server from three regions, proves the tools your agents depend on are still there, calls one of them, and alerts you when any of that stops being true.
+
+To follow along, clone the [sample project](https://github.com/checkly/docs/tree/main/samples/guides/monitor-mcp-server). It monitors the [Checkly MCP server](/ai/mcp-server) at `https://api.checklyhq.com/mcp`, and you point it at your own endpoint by changing one environment variable.
+
+<Accordion title="Let your agent do it" icon="sparkles">
+
+<GuideAgentIntro />
+
+<div id="ai-setup-prompt">
+
+```txt Prompt
+Set up monitoring for the remote MCP server at <YOUR_MCP_URL> with Checkly.
+
+Goal: alert me when my MCP server stops being usable by an agent, not just when it stops answering HTTP.
+
+Success criteria:
+1. Create `__checks__/mcp-health.spec.ts`: a Playwright `request` test that completes the MCP handshake over JSON-RPC, asserts the negotiated `protocolVersion`, asserts that the tools my agents depend on appear in `tools/list`, calls one read-only tool and asserts a known value in its result. Handle both plain JSON and SSE response bodies, and match responses by JSON-RPC id. Delete the session in a `finally` block.
+2. Ask me which tool names are load-bearing for my agents before you write the expected tool list.
+3. Create `__checks__/mcp-health.check.ts`: a `MultiStepCheck` running every 5 minutes from `us-east-1`, `eu-west-1` and `ap-southeast-1`, with the token as a secret environment variable. Never inline the token.
+4. Create `__checks__/mcp-oauth-discovery.spec.ts` and its check: one unauthenticated request asserting a 401 with a `WWW-Authenticate` header, then walk the protected-resource and authorization-server metadata and assert PKCE `S256` support. Run it every 30 minutes.
+5. Run `npx checkly test --record` and show me the session link.
+6. Show me `npx checkly deploy --preview` and wait for my confirmation before deploying.
+
+Explain each file you changed and why.
+```
+
+</div>
+
+<CopyPromptButton />
+
+What follows is the reasoning behind that prompt and the same setup built step by step.
+
+</Accordion>
+
+## An HTTP 200 does not mean your MCP server works
+
+A plain uptime check on an MCP endpoint tells you almost nothing, because MCP puts its failures inside successful HTTP responses.
+
+There are two layers of failure below the status code. A malformed or unauthorized call comes back as a JSON-RPC `error` object. A tool that ran and failed comes back as a successful result with `isError: true` on it. Neither has to change the HTTP status, and in practice both usually arrive as 200.
+
+So a server can answer every ping and still be broken for the agents using it. The handshake can reject your protocol version. An expired token can turn every tool call into an authorization error. A refactor can drop a tool from `tools/list` and no agent will be able to call it again. Your uptime graph stays green through all three.
+
+What you want to assert is the thing an agent actually needs: I can connect, the tools I depend on are listed, and calling one returns the answer I expect.
+
+## Know which flow your server speaks
+
+Everything is JSON-RPC 2.0 over `POST` to a single endpoint, with `Accept: application/json, text/event-stream`. The response comes back either as plain JSON or as an SSE stream, and your client has to handle both. When it is a stream, take the message whose `id` matches your request, because notifications can arrive first.
+
+Two flows are in use right now. `2026-07-28` is the current spec revision and is stateless. The handshake-based revisions, `2025-06-18` and `2025-11-25`, still describe most servers in the field.
+
+| Step | Handshake revisions (`2025-06-18`, `2025-11-25`) | `2026-07-28` |
+| --- | --- | --- |
+| Capabilities | `initialize` with `protocolVersion`, `capabilities`, `clientInfo` | `server/discover`, which servers must implement and clients may call |
+| Confirm | `notifications/initialized` | none |
+| Session | optional `Mcp-Session-Id` header, echoed on every later request | removed |
+| Per-request headers | `MCP-Protocol-Version`, `Mcp-Session-Id` | `MCP-Protocol-Version`, `Mcp-Method`, `Mcp-Name` |
+| Liveness | `ping` | removed |
+| Cleanup | `DELETE` with the session id | none |
+
+On `2026-07-28` the protocol version and client capabilities move into a `_meta` object on each request's params, under `io.modelcontextprotocol/protocolVersion` and `io.modelcontextprotocol/clientCapabilities`.
+
+The Checkly MCP server speaks `2026-07-28` and `2025-06-18` on the same endpoint. The check below targets `2025-06-18`, because the session handling is the part most readers need to see.
+
+{/* VERIFY before publish: which revision Checkly negotiates when a client offers 2025-06-18, whether it returns an Mcp-Session-Id, whether notifications/initialized answers 202, and whether DELETE is accepted or answers 405. Run the check once and correct the assertions. */}
+
+## Give the check a token it can use unattended
+
+A scheduled check cannot complete an interactive OAuth flow, because there is nobody there to approve the consent screen. Checkly's own server runs Authorization Code with PKCE and does not support Dynamic Client Registration, so there is no client-credentials shortcut either.
+
+Use a long-lived token instead, stored as a secret environment variable. For the Checkly MCP server that means a service API key, which starts with `sv_`, is scoped to one account and one role, and needs a Starter, Team or Enterprise plan. A read-only role is enough for everything in this guide. User API keys starting with `cu_` also work and inherit your own access, so pin them to one account with an `X-Checkly-Account` header and the check does not depend on which account happens to resolve first.
+
+Which tools a session can see depends on the token's permissions, so write your expected tool list for the role you actually gave the key, not for your own account.
+
+<Note>
+If a refresh token is the only option on the server you monitor, treat the check as fragile. A refresh token that rotates on use breaks the first time two runs overlap.
+</Note>
+
+Custom clients can register automatically with [Client ID Metadata Documents](/ai/mcp-server/setup#client-id-metadata-documents), which is the answer if you are building an agent rather than monitoring one.
+
+## Write the health check
+
+The test connects, asserts the negotiated protocol version, asserts the tools you depend on, calls one of them, and deletes the session on the way out.
+
+```ts mcp-health.spec.ts
+import { test, expect } from '@playwright/test'
+
+const MCP_URL = process.env.MCP_URL!
+const MCP_TOKEN = process.env.MCP_TOKEN!
+const ACCOUNT_ID = process.env.CHECKLY_ACCOUNT_ID!
+const PROTOCOL_VERSION = '2025-06-18'
+const EXPECTED_TOOLS = ['whoami', 'list-checks', 'get-check']
+
+/**
+ * Pull the JSON-RPC message for `wantId` out of a response body that may be
+ * either plain JSON or an SSE stream. Notifications can precede the response,
+ * so match on id rather than taking the first message.
+ */
+function rpcMessage(body: string, contentType: string, wantId: number) {
+  if (!contentType.includes('text/event-stream')) {
+    return JSON.parse(body)
+  }
+  return body
+    .split(/\r?\n/)
+    .filter((line) => line.startsWith('data:'))
+    .map((line) => JSON.parse(line.slice('data:'.length)))
+    .find((message) => message.id === wantId)
+}
+
+test('MCP server is reachable, complete and answering', async ({ request }) => {
+  let sessionId: string | undefined
+  let nextId = 0
+
+  const call = async (method: string, params = {}, isNotification = false) => {
+    const id = ++nextId
+    const body = isNotification
+      ? { jsonrpc: '2.0', method, params }
+      : { jsonrpc: '2.0', id, method, params }
+
+    const response = await request.post(MCP_URL, {
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json, text/event-stream',
+        Authorization: `Bearer ${MCP_TOKEN}`,
+        'MCP-Protocol-Version': PROTOCOL_VERSION,
+        ...(sessionId ? { 'Mcp-Session-Id': sessionId } : {}),
+      },
+      data: body,
+    })
+
+    const text = await response.text()
+    const contentType = response.headers()['content-type'] ?? ''
+
+    return {
+      response,
+      message: isNotification ? null : rpcMessage(text, contentType, id),
+    }
+  }
+
+  try {
+    await test.step('handshake', async () => {
+      const { response, message } = await call('initialize', {
+        protocolVersion: PROTOCOL_VERSION,
+        capabilities: {},
+        clientInfo: { name: 'checkly-mcp-probe', version: '1.0.0' },
+      })
+
+      expect(response.status()).toBe(200)
+      expect(message.error).toBeUndefined()
+      expect(message.result.protocolVersion).toBe(PROTOCOL_VERSION)
+      expect(message.result.capabilities.tools).toBeDefined()
+
+      sessionId = response.headers()['mcp-session-id']
+    })
+
+    await test.step('confirm initialization', async () => {
+      const { response } = await call('notifications/initialized', {}, true)
+      expect(response.status()).toBe(202)
+    })
+
+    await test.step('expected tools are listed', async () => {
+      const { message } = await call('tools/list')
+      const names = message.result.tools.map((tool: { name: string }) => tool.name)
+      expect(names).toEqual(expect.arrayContaining(EXPECTED_TOOLS))
+    })
+
+    await test.step('a real tool call returns a known answer', async () => {
+      const { message } = await call('tools/call', { name: 'whoami', arguments: {} })
+
+      expect(message.error).toBeUndefined()
+      expect(message.result.isError).not.toBe(true)
+      expect(JSON.stringify(message.result)).toContain(ACCOUNT_ID)
+    })
+  } finally {
+    if (sessionId) {
+      await request.delete(MCP_URL, {
+        headers: {
+          Authorization: `Bearer ${MCP_TOKEN}`,
+          'Mcp-Session-Id': sessionId,
+          'MCP-Protocol-Version': PROTOCOL_VERSION,
+        },
+      })
+    }
+  }
+})
+```
+
+The `finally` block matters. A probe that calls `initialize` every minute and never cleans up leaves an abandoned session on the server every run.
+
+For a `2026-07-28` server, drop `initialize`, the notification and the `DELETE`, call `server/discover` if you want the capabilities, add `Mcp-Method` and `Mcp-Name` headers, and move the protocol version and client info into `_meta` on each request's params.
+
+{/* VERIFY before publish: the tool names in EXPECTED_TOOLS beyond whoami. The whoami result shape is confirmed as { userId, defaultAccountId, accounts: [{ id, name, role }], scopes }, so the ACCOUNT_ID assertion holds. Confirm the other two against tools/list. */}
+
+Define the check next. The token and the account id are secrets, so they stay out of the file.
+
+```ts mcp-health.check.ts
+import { MultiStepCheck, Frequency } from 'checkly/constructs'
+import { secret } from 'checkly/util'
+import * as path from 'path'
+
+new MultiStepCheck('mcp-server-health', {
+  name: 'MCP server health',
+  frequency: Frequency.EVERY_5M,
+  locations: ['us-east-1', 'eu-west-1', 'ap-southeast-1'],
+  environmentVariables: [
+    { key: 'MCP_URL', value: 'https://api.checklyhq.com/mcp' },
+    { key: 'MCP_TOKEN', value: secret('MCP_TOKEN'), secret: true },
+    { key: 'CHECKLY_ACCOUNT_ID', value: secret('CHECKLY_ACCOUNT_ID'), secret: true },
+  ],
+  code: {
+    entrypoint: path.join(__dirname, 'mcp-health.spec.ts'),
+  },
+})
+```
+
+Three regions, not one. A single region's network trouble should not page anyone, and the retry strategy can send the retry somewhere else before the alert fires.
+
+## Catch broken OAuth before your users do
+
+The health check proves an authenticated session works. It says nothing about whether a new client can get a token in the first place, and OAuth discovery breaks quietly: existing sessions keep working while every new client fails at sign-in.
+
+One unauthenticated request covers it. A protected server must answer 401 with a `WWW-Authenticate` header pointing at its protected-resource metadata, which names the authorization server.
+
+```ts mcp-oauth-discovery.spec.ts
+import { test, expect } from '@playwright/test'
+
+const MCP_URL = process.env.MCP_URL!
+
+test('OAuth discovery chain is intact', async ({ request }) => {
+  const response = await request.post(MCP_URL, {
+    headers: {
+      'Content-Type': 'application/json',
+      Accept: 'application/json, text/event-stream',
+    },
+    data: { jsonrpc: '2.0', id: 1, method: 'tools/list' },
+  })
+
+  expect(response.status()).toBe(401)
+
+  const header = response.headers()['www-authenticate'] ?? ''
+  const metadataUrl = header.match(/resource_metadata="([^"]+)"/)?.[1]
+  expect(metadataUrl).toBeTruthy()
+
+  const metadata = await (await request.get(metadataUrl!)).json()
+  expect(metadata.resource).toBe(MCP_URL)
+  expect(metadata.authorization_servers?.length).toBeGreaterThan(0)
+
+  // RFC 8414 inserts the well-known segment before the issuer path. This works
+  // as written only for an issuer at a domain root, which Checkly's is.
+  const issuer = metadata.authorization_servers[0]
+  const asMetadataUrl = new URL('/.well-known/oauth-authorization-server', issuer).toString()
+  const authServer = await (await request.get(asMetadataUrl)).json()
+
+  expect(authServer.code_challenge_methods_supported).toContain('S256')
+  expect(authServer.token_endpoint).toBeTruthy()
+})
+```
+
+Against Checkly's server the 401 arrives with both a `WWW-Authenticate` header and a JSON-RPC error body, the metadata document names `https://auth.checklyhq.com/`, and that issuer advertises `S256`.
+
+Give this one its own check on a slower schedule. Discovery metadata changes when someone changes it, not minute to minute, and a failing discovery check means something different from a failing tool call.
+
+```ts mcp-oauth-discovery.check.ts
+import { MultiStepCheck, Frequency, RetryStrategyBuilder } from 'checkly/constructs'
+import * as path from 'path'
+
+new MultiStepCheck('mcp-oauth-discovery', {
+  name: 'MCP OAuth discovery',
+  frequency: Frequency.EVERY_30M,
+  locations: ['us-east-1', 'eu-west-1'],
+  retryStrategy: RetryStrategyBuilder.fixedStrategy({
+    maxRetries: 2,
+    baseBackoffSeconds: 30,
+    sameRegion: false,
+  }),
+  environmentVariables: [{ key: 'MCP_URL', value: 'https://api.checklyhq.com/mcp' }],
+  code: {
+    entrypoint: path.join(__dirname, 'mcp-oauth-discovery.spec.ts'),
+  },
+})
+```
+
+## Verify it works
+
+Run both checks from your machine against the real server first.
+
+{/* TODO before publish: paste the captured output of `npx checkly test --record` from samples/guides/monitor-mcp-server as a ```text Terminal block, then the deploy output, then a <Frame> of the check detail page. */}
+
+```bash Terminal
+npx checkly test --record
+```
+
+Then prove the check fails for the right reason. Add a tool name that does not exist to `EXPECTED_TOOLS` and run the test again: the tool list step fails and names the missing tool, which is exactly what you want to read in an alert at three in the morning. Revoke the token in a scratch environment and the handshake step fails instead.
+
+Deploy once both pass.
+
+```bash Terminal
+npx checkly deploy --preview
+npx checkly deploy
+```
+
+## Next
+
+Your tools respond. That is not the same as being right. A tool can return a confident, well-formed, completely wrong answer, and an agent will pass it straight to your user with `isError: false` attached.
+
+[Is your MCP server telling agents the truth?](/guides/mcp-server-correctness) covers asserting correctness: contract snapshots, schema validation, known answers, and a coverage rule that stops new tools shipping untested.
+
+## Reference
+
+- [Checkly MCP server](/ai/mcp-server)
+- [Checkly MCP server setup and authentication](/ai/mcp-server/setup)
+- [Multistep check construct](/constructs/multistep-check)
+- [Checkly Skills](/ai/skills)
+- [MCP transports](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports)
+- [MCP 2026-07-28 changelog](https://modelcontextprotocol.io/specification/2026-07-28/changelog)

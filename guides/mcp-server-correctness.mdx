@@ -1,0 +1,405 @@
+---
+title: Is your MCP server telling agents the truth?
+sidebarTitle: MCP server correctness
+description: Most MCP monitors stop at tools/list. Assert the contract, the shape, the semantics, the failures and the budgets, then make it impossible to ship a tool nobody tested.
+canonical: 'https://www.checklyhq.com/docs/guides/mcp-server-correctness/'
+---
+
+import GuideAgentIntro from '/snippets/guide-agent-intro.mdx'
+import { CopyPromptButton } from '/snippets/copy-prompt-button.jsx'
+
+{/* TODO before publish: end-state screenshot of the deployed Playwright Check Suite result, captured with npm run guides:screenshots -- --tags=guide-mcp-server-correctness, then embedded here in a <Frame>. */}
+
+By the end of this guide you have a Playwright Check Suite that asserts your MCP server returns correct answers rather than merely well-formed ones, and a coverage rule that fails when someone ships a tool nobody tested.
+
+To follow along, clone the [sample project](https://github.com/checkly/docs/tree/main/samples/guides/mcp-server-correctness). It tests the [Checkly MCP server](/ai/mcp-server), and assumes you already have the uptime and handshake monitoring from [Monitor your MCP server with Checkly](/guides/monitor-mcp-server).
+
+<Accordion title="Let your agent do it" icon="sparkles">
+
+<GuideAgentIntro />
+
+<div id="ai-setup-prompt">
+
+```txt Prompt
+Build correctness monitoring for the remote MCP server at <YOUR_MCP_URL> with Checkly.
+
+Goal: catch my MCP server returning wrong answers, not just failing ones.
+
+Success criteria:
+1. Install `@gleanwork/mcp-server-tester`, `@playwright/test` and `zod` (version 4) as dev dependencies, and configure the tester's `mcpConfig` in `playwright.config.ts` with the token in `auth.accessToken` from a secret environment variable.
+2. Ask me which tool is my most important one and which record I can treat as a canary that nothing else writes to.
+3. Write one spec per layer under `tests/`: a sorted snapshot of the tool contract; a hand-written Zod schema for my most important tool's `structuredContent`; a known-answer assertion against the canary record; an invariant test for a tool whose data changes; a test that bad input returns a readable error; and a latency and response-size budget.
+4. Write `tests/cases.ts` exporting a `CASES` table and a `SKIPPED` table with a reason per entry, then `tests/coverage.spec.ts` asserting every tool in `tools/list` appears in one of them.
+5. Deploy it as a `PlaywrightCheck` running every 30 minutes from two regions with `installCommand: 'npm ci'`.
+6. Run `npx checkly test --record` and show me the session link.
+7. Show me `npx checkly deploy --preview` and wait for my confirmation before deploying.
+
+Never put a tool that writes, deletes, spends quota or sends mail in CASES. Put it in SKIPPED with the reason.
+```
+
+</div>
+
+<CopyPromptButton />
+
+What follows is the reasoning behind that prompt and the same suite built step by step.
+
+</Accordion>
+
+## Most MCP monitors stop at tools/list
+
+Nearly every monitoring product that can watch an MCP server does the same three things: complete the handshake, fetch `tools/list`, and alert when the list changes. That is a reasonable floor and it is where the tooling stops.
+
+The gap it leaves is the one that hurts. An agent does not read your tool's source code. It picks a tool from the description, calls it, and treats whatever comes back as fact. A tool that returns yesterday's number, a truncated list, or the wrong account's data is indistinguishable from a correct one if the shape is right and `isError` is `false`. Your monitor sees a successful tool call. Your user sees a confident, specific, wrong answer.
+
+Uptime tells you the server is answering. Nothing in the handshake tells you it is answering correctly.
+
+## Point a test suite at your server
+
+[Monitor your MCP server with Checkly](/guides/monitor-mcp-server) hand-rolls the JSON-RPC calls, because a Multistep check cannot install dependencies and seeing the wire format once is useful. For a suite this size, stop doing that.
+
+`@gleanwork/mcp-server-tester` wraps the official MCP SDK in a Playwright fixture and adds matchers for tool results. It needs Node 22 or later and expects `@playwright/test` as a peer dependency.
+
+```bash Terminal
+npm install --save-dev @gleanwork/mcp-server-tester @playwright/test zod
+```
+
+Install `zod` 4. The tester's `toMatchToolSchema` matcher takes a Zod 4 schema, and Checkly's `2026.04` runtime ships Zod 3, which is one reason this suite belongs in a Playwright Check Suite: a Check Suite installs dependencies from your own `package.json`, so you pick the versions.
+
+The fixture reads its connection from `mcpConfig` on the Playwright project. Playwright does not know that key, so declare it on `defineConfig`.
+
+```ts playwright.config.ts
+import { defineConfig } from '@playwright/test'
+import type { HttpMCPConfig } from '@gleanwork/mcp-server-tester'
+
+export default defineConfig<{ mcpConfig: HttpMCPConfig }>({
+  testDir: './tests',
+  retries: process.env.CHECKLY === '1' ? 1 : 0,
+  use: {
+    mcpConfig: {
+      transport: 'http',
+      serverUrl: process.env.MCP_URL!,
+      // A pre-acquired token. Without it the fixture looks for credentials
+      // stored by `mcp-server-tester login`, which a scheduled check never has.
+      auth: { accessToken: process.env.MCP_TOKEN! },
+      headers: { 'X-Checkly-Account': process.env.CHECKLY_ACCOUNT_ID! },
+      requestTimeoutMs: 30_000,
+    },
+  },
+})
+```
+
+<Warning>
+The project's README on `main` documents version 2.0-rc, where the CLI binary is renamed to `mst`. On the 1.1.1 release the binary is `mcp-server-tester` and the API is the one shown here.
+</Warning>
+
+{/* VERIFY before publish: that the fixture connects to Checkly's endpoint with auth.accessToken set to a service key. The config shape and the use.mcpConfig key are confirmed from the installed 1.1.1 types and source. */}
+
+## Snapshot the contract
+
+Agent behaviour is a function of the tool list, and not just the names in it. A reworded description changes which tool a model reaches for. A new required parameter breaks every caller. A changed server `instructions` string changes how the whole server gets used.
+
+Snapshot the parts that steer behaviour and alert when they move.
+
+```ts tests/contract.spec.ts
+import { test, expect } from '@gleanwork/mcp-server-tester'
+
+test('tool contract has not drifted', async ({ mcp }) => {
+  const tools = await mcp.listTools()
+
+  const contract = tools
+    .map((tool) => ({
+      name: tool.name,
+      description: tool.description,
+      inputSchema: tool.inputSchema,
+      outputSchema: tool.outputSchema,
+    }))
+    .sort((a, b) => a.name.localeCompare(b.name))
+
+  expect(JSON.stringify(contract, null, 2)).toMatchSnapshot('tool-contract.json')
+})
+```
+
+Sort before snapshotting. Servers are under no obligation to return tools in a stable order, and an unsorted snapshot fails on reordering alone.
+
+On the `2026-07-28` spec this check means more than it used to, because `tools/list` must not vary per connection. A difference is a real change on the server, not an artefact of your session.
+
+A failing contract check is not automatically a bug. It is a prompt to go and look, then either fix the server or accept the new snapshot deliberately.
+
+## Assert the shape
+
+When a tool declares an `outputSchema`, the server must return `structuredContent` that conforms to it. Clients are only advised to validate, which means nothing checks this for you in production. Agents that trust the schema and parse accordingly break when the server quietly stops honouring it.
+
+`content[]` is the text the model reads. `structuredContent` is the machine-readable value. Assert against `structuredContent`.
+
+```ts tests/shape.spec.ts
+import { test, expect } from '@gleanwork/mcp-server-tester'
+import { z } from 'zod'
+
+const WhoamiOutput = z.object({
+  userId: z.string(),
+  defaultAccountId: z.string().nullable(),
+  accounts: z
+    .array(
+      z.object({
+        id: z.string(),
+        name: z.string(),
+        role: z.string(),
+      }),
+    )
+    .min(1),
+  scopes: z.array(z.string()),
+})
+
+test('whoami returns the declared shape', async ({ mcp }) => {
+  const result = await mcp.callTool('whoami', {})
+
+  expect(result).not.toBeToolError()
+  expect(result).toMatchToolSchema(WhoamiOutput)
+})
+```
+
+`toMatchToolSchema` takes a schema you write by hand. It does not read the `outputSchema` the server declares, so checking the server against its own contract is a separate test, and the validator is yours to choose.
+
+```ts tests/declared-schema.spec.ts
+import { test, expect } from '@gleanwork/mcp-server-tester'
+import { CASES } from './cases'
+
+test('structuredContent conforms to each declared outputSchema', async ({ mcp }) => {
+  const tools = await mcp.listTools()
+  const withSchema = tools.filter((tool) => tool.outputSchema)
+
+  for (const tool of withSchema) {
+    const testCase = CASES[tool.name]
+    if (!testCase) continue
+
+    const result = await mcp.callTool(tool.name, testCase.args)
+    expect(
+      result.structuredContent,
+      `${tool.name} returned no structuredContent`,
+    ).toBeDefined()
+    // Validate result.structuredContent against tool.outputSchema here with a
+    // JSON Schema validator of your choice.
+  }
+})
+```
+
+## Assert the answer is right
+
+This is the layer nothing off the shelf gives you, and the reason to write these checks yourself. There are three ways to assert an answer is right, in rough order of how much setup they need.
+
+**Known answers from seeded data.** Keep a canary record that nothing else touches and assert its exact values. This is the strongest assertion available and the only one that catches a tool returning plausible data about the wrong thing.
+
+```ts tests/semantics.spec.ts
+import { test, expect } from '@gleanwork/mcp-server-tester'
+
+test('get-check returns the canary check', async ({ mcp }) => {
+  const result = await mcp.callTool('get-check', { checkId: process.env.CANARY_CHECK_ID! })
+
+  expect(result).not.toBeToolError()
+  expect(result.structuredContent).toMatchObject({
+    id: process.env.CANARY_CHECK_ID,
+    name: 'docs-canary-do-not-delete',
+    activated: true,
+  })
+})
+```
+
+**Cross-checks against a second source.** Where your MCP server wraps an existing API, ask both and compare. This catches a stale cache, a broken mapping, and a tool reading from the wrong environment, none of which a schema check can see.
+
+```ts tests/cross-check.spec.ts
+import { test, expect } from '@gleanwork/mcp-server-tester'
+
+test('MCP and REST agree about the canary check', async ({ mcp, request }) => {
+  const checkId = process.env.CANARY_CHECK_ID!
+
+  const viaMcp = await mcp.callTool('get-check', { checkId })
+  const viaRest = await request.get(`https://api.checklyhq.com/v1/checks/${checkId}`, {
+    headers: {
+      Authorization: `Bearer ${process.env.CHECKLY_API_KEY!}`,
+      'X-Checkly-Account': process.env.CHECKLY_ACCOUNT_ID!,
+    },
+  })
+
+  expect(viaRest.status()).toBe(200)
+  const rest = await viaRest.json()
+
+  expect(viaMcp.structuredContent).toMatchObject({
+    id: rest.id,
+    name: rest.name,
+    activated: rest.activated,
+  })
+})
+```
+
+{/* VERIFY before publish: the get-check argument name (checkId here) and the field names in both responses. Read them from tools/list and the API reference. */}
+
+**Invariants for data that changes.** Most interesting data moves, so exact values are out. Assert what must stay true regardless: a count inside a sane range, timestamps inside a window, a total that equals the sum of its parts, an id that matches what you asked for.
+
+```ts tests/invariants.spec.ts
+import { test, expect } from '@gleanwork/mcp-server-tester'
+
+test('list-check-results respects its own limit and ordering', async ({ mcp }) => {
+  const result = await mcp.callTool('list-check-results', {
+    checkId: process.env.CANARY_CHECK_ID!,
+    limit: 10,
+  })
+
+  const results = (result.structuredContent as { results: Array<{ startedAt: string }> }).results
+
+  expect(results.length).toBeGreaterThan(0)
+  expect(results.length).toBeLessThanOrEqual(10)
+
+  const timestamps = results.map((r) => Date.parse(r.startedAt))
+  expect(timestamps).toEqual([...timestamps].sort((a, b) => b - a))
+
+  const newest = timestamps[0]
+  expect(newest).toBeGreaterThan(Date.now() - 24 * 60 * 60 * 1000)
+})
+```
+
+## Assert that failures are legible
+
+Agents recover from errors by reading them. Given "checkId must be a UUID" a model fixes its call and retries. Given a 200 with an empty array it tells the user there are no results, which is worse than an error because it looks like an answer.
+
+```ts tests/failure.spec.ts
+import { test, expect } from '@gleanwork/mcp-server-tester'
+
+test('a bad argument produces an actionable error', async ({ mcp }) => {
+  const result = await mcp.callTool('get-check', { checkId: 'not-a-real-id' })
+
+  expect(result).toBeToolError()
+  expect(result).toMatchToolPattern(/not found|invalid|must be/i)
+})
+
+test('a missing required argument is rejected', async ({ mcp }) => {
+  await expect(mcp.callTool('get-check', {})).rejects.toThrow()
+})
+```
+
+The two cases sit at different layers of the protocol and both are worth covering. A missing required argument should be a JSON-RPC error, which the SDK surfaces as a rejected promise. A well-formed call that cannot be satisfied should be a successful result with `isError: true` and a message that says what to do differently.
+
+## Keep every tool inside a budget
+
+A correct answer that takes 20 seconds or returns 400 KB still degrades the agent using it. Slow tools blow through request timeouts. Large ones crowd out the rest of the context window, so the model reasons over less of the conversation and does it worse.
+
+```ts tests/budgets.spec.ts
+import { test, expect } from '@gleanwork/mcp-server-tester'
+
+test('whoami stays inside its latency and size budget', async ({ mcp }) => {
+  const startedAt = Date.now()
+  const result = await mcp.callTool('whoami', {})
+  const elapsed = Date.now() - startedAt
+
+  expect(elapsed).toBeLessThan(3000)
+  expect(result).toHaveToolResponseSize({ maxBytes: 50_000 })
+})
+```
+
+`toHaveToolResponseSize` is built in. There is no latency matcher, so time the call yourself. Set the budget per tool: a search tool and a status tool do not deserve the same ceiling.
+
+## Make new tools impossible to ship untested
+
+Everything above tests the tools you remembered to test. The failure mode is a tool landing on the server with nobody noticing it has no coverage.
+
+Invert it. Make the full tool list the source of truth, and require every tool to be either tested or explicitly skipped with a reason. Keep the table in its own module so the coverage check and the schema check can share it without Playwright loading a spec file twice.
+
+```ts tests/cases.ts
+export type Case = {
+  args: Record<string, unknown>
+  maxMs?: number
+  maxBytes?: number
+}
+
+export const CASES: Record<string, Case> = {
+  whoami: { args: {}, maxMs: 3000 },
+  'get-check': { args: { checkId: process.env.CANARY_CHECK_ID! } },
+  'list-check-results': { args: { checkId: process.env.CANARY_CHECK_ID!, limit: 10 } },
+}
+
+export const SKIPPED: Record<string, string> = {
+  'delete-check': 'destructive',
+  'trigger-checks': 'consumes check-run quota',
+  'invite-account-member': 'sends email, not idempotent',
+}
+```
+
+```ts tests/coverage.spec.ts
+import { test, expect } from '@gleanwork/mcp-server-tester'
+import { CASES, SKIPPED } from './cases'
+
+test('every tool is tested or deliberately skipped', async ({ mcp }) => {
+  const tools = await mcp.listTools()
+  const untested = tools
+    .map((tool) => tool.name)
+    .filter((name) => !(name in CASES) && !(name in SKIPPED))
+
+  expect(
+    untested,
+    `New tools with no coverage: ${untested.join(', ')}. Add a case to CASES or a reason to SKIPPED.`,
+  ).toEqual([])
+})
+```
+
+The skip list is the important half. "Destructive" and "costs money" are good reasons. "Hard to test" is how a tool ends up unmonitored for a year. Review the skip list when you review the contract snapshot.
+
+## Deploy the suite as a check
+
+```ts mcp-correctness.check.ts
+import { PlaywrightCheck, Frequency } from 'checkly/constructs'
+import { secret } from 'checkly/util'
+
+new PlaywrightCheck('mcp-server-correctness', {
+  name: 'MCP server correctness',
+  frequency: Frequency.EVERY_30M,
+  locations: ['us-east-1', 'eu-west-1'],
+  playwrightConfigPath: '../playwright.config.ts',
+  installCommand: 'npm ci',
+  environmentVariables: [
+    { key: 'MCP_URL', value: 'https://api.checklyhq.com/mcp' },
+    { key: 'MCP_TOKEN', value: secret('MCP_TOKEN'), secret: true },
+    { key: 'CHECKLY_ACCOUNT_ID', value: secret('CHECKLY_ACCOUNT_ID'), secret: true },
+    { key: 'CHECKLY_API_KEY', value: secret('CHECKLY_API_KEY'), secret: true },
+    { key: 'CANARY_CHECK_ID', value: secret('CANARY_CHECK_ID'), secret: true },
+  ],
+})
+```
+
+Run it less often than the health check from the previous guide. Correctness checks do real work against real data, and a contract snapshot does not need testing every five minutes.
+
+## Verify it works
+
+{/* TODO before publish: paste the captured output of `npx checkly test --record` from samples/guides/mcp-server-correctness as a ```text Terminal block, then a <Frame> of the test session showing the ten tests. */}
+
+```bash Terminal
+npx checkly test --record
+```
+
+Then break it on purpose, because a correctness suite that cannot fail is not telling you anything. Change the canary name in `semantics.spec.ts` and the known-answer test fails with a diff of the two values. Add a fake tool name to neither `CASES` nor `SKIPPED` and the coverage check names it in the failure message. Re-run with the real values and deploy.
+
+```bash Terminal
+npx checkly deploy --preview
+npx checkly deploy
+```
+
+## What synthetic monitoring cannot tell you
+
+Everything here is deterministic. You call a tool with fixed arguments and assert on what comes back, which is what you want from a monitor.
+
+What it cannot tell you is whether a model picks the right tool for a request it has never seen, whether your descriptions disambiguate two similar tools, or whether an agent recovers from your error messages the way you hoped. Those need a model in the loop and they are evaluations rather than monitors: you run them when you change a description or a schema, and you grade them on a score rather than a pass or fail. `@gleanwork/mcp-server-tester` can do that too, through its eval datasets and its `toPassToolJudge` matcher. Keep it in your release pipeline and out of your monitoring, where a non-deterministic grader turns into a flaky alert at three in the morning.
+
+For spec compliance rather than correctness, the official [conformance suite](https://github.com/modelcontextprotocol/conformance) validates every wire message against the spec's own JSON schema. Run it in CI, where it answers a question that changes when you deploy.
+
+Monitor the things that must be true. Evaluate the things that should be good.
+
+## Next
+
+[Control monitoring with agents](/guides/agentic-workflows) turns this around: instead of monitoring the server your agents call, you let an agent create and update the monitoring itself.
+
+## Reference
+
+- [Checkly MCP tools reference](/ai/mcp-server/tools)
+- [Playwright Check Suite construct](/constructs/playwright-check)
+- [Dependencies in Playwright Check Suites](/detect/synthetic-monitoring/playwright-checks/dependencies)
+- [Checkly Skills](/ai/skills)
+- [MCP tools specification](https://modelcontextprotocol.io/specification/2026-07-28/server/tools)
+- [@gleanwork/mcp-server-tester](https://github.com/gleanwork/mcp-server-tester)

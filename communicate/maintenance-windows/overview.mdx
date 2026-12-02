@@ -23,28 +23,77 @@ To create and edit maintenance windows, your role needs the `maintenance-windows
 
 ## Creating a maintenance window
 
-Navigate to the Maintenance Windows page indicated by the wrench icon on the menu. Then click "create new" in the top right corner.
+Open **Maintenance** in the **Communicate** section of the sidebar. On the **Maintenance windows** page, select **New maintenance window**.
 
-After giving your window an appropriate name, the core options you have are:
+Enter a name in the field at the top of the builder. You can add a description below it. Select **Create maintenance window** to save the window. Once the window is saved, the button reads **Save**.
 
 ### Setting a schedule
 
-![Maintenance window schedule](/images/maintenance-schedule-3.png)
+<Frame>
+  <img className="block dark:hidden" src="/images/maintenance-schedule-3.png" alt="The Schedule card of a maintenance window that repeats on a cron schedule. The window starts on Tuesday, December 8, 2026 in the Europe/Berlin time zone and lasts 2 hours. Repeats is set to Cron with the expression 0 2 * * 2#2. The card lists the first five occurrences at 2:00 AM on the second Tuesday of each month, from December 8, 2026 to April 13, 2027. The window never ends." />
+  <img className="hidden dark:block" src="/images/maintenance-schedule-3-dark.png" alt="The Schedule card of a maintenance window that repeats on a cron schedule. The window starts on Tuesday, December 8, 2026 in the Europe/Berlin time zone and lasts 2 hours. Repeats is set to Cron with the expression 0 2 * * 2#2. The card lists the first five occurrences at 2:00 AM on the second Tuesday of each month, from December 8, 2026 to April 13, 2027. The window never ends." />
+</Frame>
 
-Set the **start** date and time, then choose how long the window **lasts** by entering a duration in hours and minutes. Quick-duration presets (30m, 1h, 4h, 24h) and a **Now** shortcut are available.
+The **Schedule** section sets when the window starts, how long it lasts and whether it repeats.
 
-Pick the **timezone** your times are entered in. The builder shows the equivalent **UTC** time underneath as a reference. Existing windows created before timezones were introduced stay on UTC, and their schedules are unchanged.
+Under **Starts**, pick the start date and time, or select **Now** to start right away. Pick the window's time zone in the selector next to **Now**. A new window starts with your browser's time zone. A window created through the API or the CLI without a time zone uses UTC.
+
+Under **Lasts**, enter the duration in hours and minutes as `h:mm`, or pick one of the presets: **30m**, **1h**, **4h** or **24h**.
 
 #### Setting repeats
 
-If your maintenance window repeats at a certain cadence, toggle the **repeat** option. Here you can set
+**Repeats** offers three choices:
 
-1. The amount of repetitions.
-2. The unit of repetition, i.e. **Day**, **Week** or **Month**.
-3. The date on which the repetition cycle should end.
+- **Does not repeat** runs the window once.
+- **Interval** repeats the window every few days, weeks or months.
+- **Cron** repeats the window on a cron expression.
 
-> If you schedule a window on the 31st and add a **monthly repeat cycle**, your schedule will also activate on
-> the 30th of the relevant months and the 28th or 29th of February depending on the leap year.
+A window repeats on an interval or on a cron expression, never both.
+
+When the window repeats, **Ends** sets when it stops. Pick **Never** to repeat it with no end. Pick **On date** to choose the last date. An occurrence that starts on that date still runs.
+
+#### Repeating on an interval
+
+Under **Every**, enter a number from 1 to 365 and pick **Day**, **Week** or **Month**. Each occurrence starts that many days, weeks or months after the previous one. It starts at the same local time.
+
+An occurrence can last at most as long as the interval. A month counts as 28 days for this limit. In a time zone with daylight saving, the limit is one hour shorter.
+
+> If you schedule a window on the 31st and repeat it every month, it runs on the 30th in months with 30 days and on the 28th or 29th in February.
+
+#### Repeating on a cron schedule
+
+Select **Cron** under **Repeats**. Enter the expression in the **Cron** field. The expression has five fields: minute, hour, day of month, month and day of week. It is read in the window's time zone.
+
+| Expression | When the window starts |
+|------------|------------------------|
+| `0 2 * * 2#2` | At 2:00 AM on the second Tuesday of every month |
+| `30 22 * * 1-5` | At 10:30 PM every Monday to Friday |
+| `0 3 L * *` | At 3:00 AM on the last day of every month |
+
+The **Weekdays**, **Weekends** and **First of the month** presets fill in the day fields. They keep the minute and the hour already in the field.
+
+A cron expression follows these rules:
+
+- It has exactly five fields.
+- The minute is a single number from 0 to 59.
+- The hour is a single number from 0 to 23.
+- It has at most 100 characters.
+- Each occurrence must end before the next one starts. The duration must be shorter than the shortest gap between two starts.
+
+With a single minute and a single hour, a cron window starts at most once a day. In a time zone with daylight saving, two daily starts can be as little as 23 hours apart when the clocks jump forward. When the duration is too long, the message under the field names the shortest gap.
+
+The day of month, month and day of week fields take the usual cron forms: `*` for every value, ranges such as `1-5`, lists such as `6,0` and steps such as `*/2`. Days of the week and months can also be names, such as `MON` or `JAN`. In the day of week field, `0` and `7` are Sunday, `1` is Monday and `6` is Saturday. Two more forms pick a day within the month:
+
+- `L` in the day of month field is the last day of the month.
+- `#` in the day of week field picks the nth weekday of the month. `2#2` is the second Tuesday. `5#L` is the last Friday.
+
+When you set both the day of month and the day of week, a day matches if either field matches. For example, `0 2 1 * 1` starts on the 1st of every month and on every Monday.
+
+When **Repeats** is set to **Cron**, **Starts** takes a date without a time. The expression sets the time. The window's first occurrence is the first time the expression matches on or after that date, in the window's time zone. The line under **Starts** shows that time. **Now** sets the date to today.
+
+Under the expression, **First occurrences** lists up to five starts from that date, in the window's time zone. The list updates as you type. If the expression breaks a rule, a message under the field says which rule. The window can't be saved until you fix it.
+
+To set a cron schedule from code, use `repeatCron` on the [MaintenanceWindow construct](/constructs/maintenance-window).
 
 #### Timezones and daylight saving
 
@@ -52,31 +101,36 @@ A repeating window keeps the **local time you entered**. A window set to 4:00 AM
 
 A clock change adds or removes an hour from the day. If your window starts inside that hour, we resolve it like this:
 
-- When clocks jump **forward**, that hour disappears: where 2:00 AM becomes 3:00 AM, a 2:30 AM window starts at 3:30 AM.
+- When clocks jump **forward**, that hour disappears: where 2:00 AM becomes 3:00 AM, a 2:30 AM interval window starts at 3:30 AM. A cron window set to 2:30 AM starts at 3:00 AM.
 - When clocks fall **back**, that hour happens twice: where 3:00 AM becomes 2:00 AM, a 2:30 AM window runs at the **first** 2:30 AM, not the second.
 
 A window that is running when the clocks change keeps its length, so that one time it ends an hour earlier or later on the clock. An 8-hour window starting at 11:00 PM normally ends at 7:00 AM; on the night clocks fall back it ends at 6:00 AM, and on the night they jump forward it ends at 8:00 AM. The schedule shows a hint when one of your next occurrences crosses a clock change.
 
 ### Check behavior
 
-Each maintenance window lets you configure how checks behave during the maintenance period. Toggle the behaviors you need:
+The **Check behavior** section sets how checks behave while a maintenance is active. Check runs and alerts resume when the maintenance ends, is completed or is cancelled. **Pause check execution** and **Silence alerts** each offer three choices: **Off**, **All checks** and **Choose by tag**.
+
+<Frame>
+  <img className="block dark:hidden" src="/images/maintenance-checks-3.png" alt="The Check behavior card of a maintenance window. Pause check execution is set to Choose by tag with the tag api. The tag matches 2 checks. Silence alerts is set to Choose by tag with the tag frontend. That tag also matches 2 checks. Each tag field has a Preview matches link." />
+  <img className="hidden dark:block" src="/images/maintenance-checks-3-dark.png" alt="The Check behavior card of a maintenance window. Pause check execution is set to Choose by tag with the tag api. The tag matches 2 checks. Silence alerts is set to Choose by tag with the tag frontend. That tag also matches 2 checks. Each tag field has a Preview matches link." />
+</Frame>
 
 #### Pause check execution
 
-When enabled, scheduled check runs are skipped for the duration of the window. You can scope which checks are paused:
+Scheduled check runs are skipped while the maintenance is active. Manual and triggered runs still work. Pick which checks are paused:
 
-- **All checks** — every check in the account is paused.
-- **Checks matching tags** — only checks (and check groups) with matching tags are paused.
+- **All checks** pauses every check and check group in the account.
+- **Choose by tag** pauses only the checks and check groups with matching tags.
 
 #### Silence alerts
 
-When enabled, alert channel notifications are suppressed while checks continue to run and collect data. This is useful when you want to keep monitoring but avoid noisy alerts during expected degradation. You can scope which checks are silenced:
+Checks keep running and collecting data while the maintenance is active. Alert channels such as email and Slack are not notified. Use it to keep monitoring through expected degradation without noisy alerts. Pick which checks are silenced:
 
-- **All checks** — alerts are silenced for every check in the account.
-- **Checks matching tags** — only checks (and check groups) with matching tags have their alerts silenced.
+- **All checks** silences alerts for every check and check group in the account.
+- **Choose by tag** silences alerts only for the checks and check groups with matching tags.
 
 <Warning>
-If a check starts failing during the maintenance window and continues failing after the window ends, Checkly will **not** retroactively send an alert once the window is over. The alert is suppressed. After maintenance, open the **Firewatch** page from the left sidebar. It shows checks that started failing recently. To change how far back Firewatch looks, use the time window control in the filter bar of the **Firewatch** page. Checkly saves the window for you in the current account.
+If a check starts failing during the maintenance window and continues failing after the window ends, Checkly will **not** retroactively send an alert once the window is over. The alert is suppressed. After maintenance, open **Monitors** from the left sidebar and add the **Failing since** filter. It lists the checks that started failing recently.
 
 When the check passes again after the window, Checkly still sends the recovery alert, so a channel can get a recovery without the failure alert. A recovery during the window is silenced too and isn't sent later, so an incident that an earlier failure alert opened in a tool such as PagerDuty or Opsgenie can stay open. See [When are recovery alerts sent?](/communicate/alerts/overview#when-are-recovery-alerts-sent).
 </Warning>
@@ -87,10 +141,9 @@ You can use different tag sets for pausing and silencing. For example, pause you
 
 ### Adding checks via tags
 
-You scope which checks are affected by adding tags to the pause or silence configuration. Any checks or check groups with matching tags will be included.
+With **Choose by tag**, add tags under **Add by tag**. Every check and check group with a matching tag is included. Below the field, the builder shows how many checks the tags match. Select **Preview matches** to see them.
 
-This way, any checks or check groups created *after* creating your maintenance window can still be made part of the window; no
-need to update the maintenance window configuration. Just set the correct tags.
+Checks and check groups you create later join the window as soon as they carry a matching tag. You don't need to edit the window.
 
 ## Maintenance lifecycle and updates
 
@@ -114,7 +167,7 @@ Each maintenance has a timeline of **updates**. Posting an update records a mess
 
 ## Showing maintenance on your status page
 
-If you publish a [status page](/communicate/status-pages/overview), you can show a maintenance window on it so visitors and subscribers know what to expect. Enable **Status page visibility** on the window to choose which pages and services it appears on, set a severity, automatically post start and end updates, and notify subscribers ahead of time.
+If you publish a [status page](/communicate/status-pages/overview), you can show a maintenance window on it so visitors and subscribers know what to expect. Use the window's **Status page visibility** section to choose which pages and services it appears on, set a severity, automatically post start and end updates, and notify subscribers ahead of time.
 
 See [Status page maintenance](/communicate/status-pages/maintenance-windows) for the full guide.
 
@@ -126,7 +179,7 @@ Showing maintenance on a status page is available on Communicate Team and Enterp
 
 While a maintenance window is active:
 
-- The **Maintenance Windows page** shows a **banner** at the top summarizing the active maintenance, with a quick link to post an update.
+- The **Maintenance windows** page shows a **banner** at the top summarizing the active maintenance, with a quick link to post an update.
 - The **home dashboard** shows a **Maintenance badge** on each affected check row, with a tooltip showing the maintenance window name and whether the check is paused, silenced, or both.
 - The home dashboard status filter includes an **Under maintenance** option, letting you quickly find all checks currently affected by a maintenance window.
 - The **check overview page** shows a tag if the check is currently affected by a maintenance window.

@@ -7,7 +7,7 @@ canonical: 'https://www.checklyhq.com/docs/communicate/on-call/overview/'
 
 On-call decides who gets paged when an alert arrives, and when. You build it from a few pieces: teams own schedules, schedules decide who is on call, and escalation policies decide who is paged and in which order.
 
-Open it from **Incident response** → **On-call** in the sidebar. The page has four tabs: **Schedules**, **My on-call**, **Escalation policies** and **Teams**.
+Open **On-call** in the sidebar, under **Communicate**. The page has the tabs **Schedules**, **My on-call**, **Escalation policies** and **Teams**, and an **Import** tab to bring your setup over from another tool.
 
 ![The On-call page with the Schedules tab open](/images/docs/images/on-call/oncall_schedules_list.png)
 
@@ -21,7 +21,8 @@ Open it from **Incident response** → **On-call** in the sidebar. The page has 
 | [Override](/communicate/on-call/overrides-and-coverage) | A one-off change: someone else covers a shift or the whole schedule for a period. |
 | [Coverage request](/communicate/on-call/overrides-and-coverage#coverage-requests) | Asks your teammates to take one of your shifts. Accepting it creates an override. |
 | [Escalation policy](/communicate/on-call/escalation-policies) | The steps that page people, schedules or teams until someone acknowledges the alert. |
-| [Notification settings](/communicate/on-call/notification-settings) | How each person is reached when paged: email, SMS, phone call or Slack. |
+| [Routing rule](/communicate/incident-response/routing) | Decides which escalation policy pages people for an alert. |
+| [Notification settings](/communicate/on-call/notification-settings) | How each person is reached when paged: email, SMS, phone call, Slack or the [mobile app](/communicate/on-call/mobile-app). |
 
 ## Setup order
 
@@ -29,7 +30,35 @@ Open it from **Incident response** → **On-call** in the sidebar. The page has 
 2. [Create a schedule](/communicate/on-call/schedules) for the team, with at least one rotation.
 3. [Create an escalation policy](/communicate/on-call/escalation-policies) that pages the schedule.
 4. Ask everyone on the schedule to check their [notification settings](/communicate/on-call/notification-settings).
-5. [Create an alert source](/communicate/incident-response/alert-sources) that uses the escalation policy, and send your alerts to it.
-6. Optionally, add [routing rules](/communicate/incident-response/routing) to page different policies by source, priority or time.
+5. Use the built-in Checkly [alert source](/communicate/incident-response/alert-sources) for your checks, or create one for your monitoring tool and send your alerts to it.
+6. Add a [routing rule](/communicate/incident-response/routing) that pages the escalation policy. Without one, no alert is created.
+7. Send a test alert from the alert source to see who gets paged.
+
+The **Setup guide** link on the On-call page walks you through these steps and ticks each one off once it is done.
 
 To see your own shifts across all schedules, use [My on-call](/communicate/on-call/my-on-call).
+
+## Import from another tool
+
+If you page with PagerDuty or Opsgenie today, the **Import** tab brings your people, teams, schedules and escalation policies over.
+
+1. Pick the tool you page with.
+2. Paste a read-only API key and pick the region, then click **Test connection**. Checkly uses the key only to read your setup and never stores it.
+3. Review what was read. Untick anything you want to leave behind. People are matched to Checkly users by email, and no invites are sent.
+4. Click **Import** (the button shows how many items are ticked).
+
+The import changes nothing in your other tool. Upcoming overrides come along; past overrides and Opsgenie team routing rules are not imported. If an import stops, run it again: what it already created is reused.
+
+{/* Depends on checkly/monorepo PR #6092 (on-call in plans) and PR #7848 (losing on-call access). Remove this line when both merge. */}
+## Plans
+
+On-call and incident response are part of the Communicate Team add-on, and of the Team trial. See [pricing](https://www.checklyhq.com/pricing/).
+
+If your account loses access, for example when the trial ends:
+
+- Nobody is paged. Escalations stop, and the alert timeline says on-call is not part of the plan.
+- Alert sources do not accept new alerts.
+- Your setup turns read-only. You can still view your teams, schedules, policies, alerts and their history.
+- Handoff emails and Slack shift announcements stop.
+
+When access returns, old pages are not resent. An open alert that fires again starts paging from the first step of its escalation policy.

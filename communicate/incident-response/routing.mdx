@@ -5,39 +5,51 @@ sidebarTitle: 'Routing'
 canonical: 'https://www.checklyhq.com/docs/communicate/incident-response/routing/'
 ---
 
-Routing rules decide which [escalation policy](/communicate/on-call/escalation-policies) pages people for an alert. Use them to page different teams for different sources, to page only for high priority alerts at night, or to send alerts to a different policy during working hours.
+Routing rules decide which [escalation policy](/communicate/on-call/escalation-policies) pages people for an alert. Use them to page different teams for different sources or checks, to page only for high priority alerts at night, or to send alerts to a different policy during working hours.
 
-Routing rules live under **Incident response** → **Alerts** → **Routing**.
+Open **Alerts** in the sidebar, under **Communicate**, and pick the **Routing rules** tab.
 
 ![The Routing tab with two rules](/images/docs/images/incident-response/ir_routing.png)
 
 ## How rules are checked
 
-When a new alert arrives, the rules are checked from top to bottom. The first rule that matches decides which escalation policy pages people. Later rules are not checked.
+When a new alert arrives, the rules are checked from top to bottom. The first rule that matches decides who is paged. Later rules are not checked. The first matching rule also picks the Slack channel for the alert card.
 
-When no rule matches, the **Otherwise** row applies: the alert source's own **Default escalation policy** pages people. See [Alert sources](/communicate/incident-response/alert-sources#create-an-alert-source).
+An alert that no rule catches is not created. With no routing rules at all, no alert is created.
 
 A matching rule uses only its own escalation policy. If a matching rule has no policy, the alert is recorded and nobody is paged.
 
 ## Create a rule
 
-1. Go to **Alerts** → **Routing** and click **New rule**.
+1. Go to **Alerts** → **Routing rules** and click **New routing rule**.
 2. Enter a name for the rule.
 3. Set the conditions under **If a new alert**. See [Conditions](#conditions).
-4. Under **Then**, pick the **Escalation policy** to page.
-5. Click **Create rule**.
+4. Under **Then**, pick what the rule does. See [Actions](#actions).
+5. Click **Create routing rule**.
 
 ![Creating a routing rule for working hours](/images/docs/images/incident-response/ir_routing_rule_new.png)
 
 ## Conditions
 
-An alert must meet every condition of a rule to match it.
+An alert matches when it meets every condition of one source. Add more sources with **Add source**: the rule matches an alert from any of them.
 
 | Condition | Options |
 | --- | --- |
-| **Comes from** | **Any alert source**, or the sources you choose. |
-| **Has priority** | **Any priority**, or the [priorities](/communicate/incident-response/alert-sources#priority) you choose, P1 to P5. |
+| **Sources** | **Any source** takes alerts from Checkly and every connected tool. Or pick one [alert source](/communicate/incident-response/alert-sources). |
+| **Priority** | For sources other than Checkly: the [priorities](/communicate/incident-response/alert-sources#priority) you choose, P1 to P5. |
 | **Arrives** | **At any time**, **During working hours**, **Outside working hours** or **Custom times**. |
+
+### Conditions on Checkly alerts
+
+When the source is **Checkly**, pick its **Kind**, then click **Add condition** to narrow the rule down. Checkly alerts carry no priority, so use these conditions instead.
+
+| Kind | Conditions |
+| --- | --- |
+| **Monitors** | **Monitor**, **Check group**, **Tag**, **Type**, and **Alert kind** (failing or degraded). |
+| **Heartbeats** | **Heartbeat**, **Check group** and **Tag**. |
+| **Error groups** | **Project**, **Environment** and **Alert kind** (**New issue**, **Regression** or **New in an environment**). |
+
+Each condition is **is one of** or **is not one of**, except **Alert kind**, which is **is**. Tags use **has any of** or **has none of**.
 
 ### Working hours
 
@@ -49,10 +61,20 @@ When **Arrives** is set to anything other than **At any time**, set the hours:
 
 The summary below the fields shows exactly when the rule matches, for example "Matches Monday to Friday, 09:00 to 17:00".
 
+## Actions
+
+Under **Then**, each action is optional.
+
+| Action | What it does |
+| --- | --- |
+| **Escalation policy** | The policy that pages people. Without one, the alert is recorded and nobody is paged. |
+| **Slack channel** | New alert groups post their card in this channel. For a private channel, invite the Checkly app to it first. |
+| **Set priority** | Gives the alert this priority. Leave it empty to keep the alert's own priority. Failed monitors are P1, degraded monitors are P3. |
+
 ## Order, edit and delete rules
 
-- Use the arrows to move a rule up or down, then click **Save order**.
+- Drag a rule by its handle to move it up or down, then click **Save order**. You can also move it with the keyboard.
 - Open a rule's menu and click **Edit** to change it.
-- Open a rule's menu and click **Delete** to remove it.
+- Open a rule's menu and click **Delete** to remove it. Its alerts then go to the next matching rule. If none matches, no alert is created.
 
-A rule whose conditions can never be met shows **Never matches**. Check its conditions.
+A rule that catches every alert shows **Catches every alert**, and the rules below it show **Never matches**. Move the broad rule down, or narrow its conditions.

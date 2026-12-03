@@ -9,7 +9,7 @@ Review monitoring changes in GitHub, test them, and deploy the merged code to Ch
 
 <Accordion title="Before you begin">
 
-- Access to edit the resource and use your Checkly account's GitHub integration.
+- Access to edit the resource and use your Checkly account's GitHub integration. Seeing the resource's code needs its export [permission](/admin/team-management/permissions), such as `checks:export`; opening a pull request also needs `projects:update`.
 - If GitHub is not connected yet, the GitHub personal account owner or an active organization owner must connect it.
 - A local checkout of the repository and the [CLI prerequisites](/cli/installation), including a Node.js version supported by your Checkly version.
 - The [GitHub CLI](https://cli.github.com/manual/gh_pr_checkout) for the checkout command below. You can also use GitHub's PR checkout instructions.
@@ -18,18 +18,26 @@ Review monitoring changes in GitHub, test them, and deploy the merged code to Ch
 
 ## 1. Connect GitHub and choose a repository
 
-Open the resource's **Export to code** dialog and select **Code**. A code-managed resource that was changed in Checkly since its last deploy shows a **Drifted** badge next to **Managed by** on its page; clicking the badge opens the same **Code** tab. If prompted, authorize GitHub from Checkly, choose an installation you own, and click **Connect**. Grant the App access to your repository. See [GitHub integration setup](/integrations/ci-cd/github/deployments#set-up-github-deployment-hooks) for installation help; you don't need a deployment hook for this workflow.
+Open the resource's **Export to code** window and keep **Code** selected in its header; **Terraform** shows how to manage the resource with the Terraform provider instead. A code-managed resource that was changed in Checkly since its last deploy shows a **Drifted** badge next to **Managed by** on its page; clicking the badge opens the same window. What the window shows depends on the resource:
 
-For a UI-created resource, choose the repository to export into. If it has multiple Checkly configs, select the folder for your project. Checkly can add the resource to a project already deployed to this account or create a config for a new project.
+- **Set up Monitoring as Code:** no project manages the resource yet. The window previews it as a Checkly construct that you can download, and offers **Import via the Checkly CLI** and **Open pull request**.
+- **Synchronize changes:** a project manages the resource, and it was edited in Checkly since its last deploy. The window shows what changed, as a side-by-side code diff or a table, and offers **Open pull request** and **Synchronize via the Checkly CLI**.
+- **Managed in code:** a project manages the resource, and it hasn't changed in Checkly since its last deploy. The window shows its code with a link to it on GitHub. There's nothing to send.
 
-For a code-managed resource, Checkly uses its project's repository. If asked, choose the file that declares the resource.
+Click **Open pull request**. If prompted, authorize GitHub from Checkly, choose an installation you own, and click **Connect**. Grant the App access to your repository. See [GitHub integration setup](/integrations/ci-cd/github/deployments#set-up-github-deployment-hooks) for installation help; you don't need a deployment hook for this workflow.
+
+For a UI-created resource, pick the **Repository** to export into, then the **Checkly project** in it. Checkly can add the resource to a project already deployed to this account or start a new project.
+
+For a code-managed resource, Checkly uses its project's repository; if the project has none yet, pick it. If Checkly can't tell which file declares the resource, choose it under **Choose the source file**.
 
 ## 2. Open the PR
 
-- **UI-created resource:** click **Export to code**. Checkly generates the code and temporarily reserves the existing resource for the project. Your monitoring keeps running; ownership stays pending until you deploy.
-- **Code-managed resource:** save your UI changes. The **Code** tab lists what changed in Checkly since the last deploy, with the old and new value of each property. Changes the sync doesn't write are listed under **Changed in Checkly, but kept as it is in code**. Click **Sync to code** to send the changes to its source file. **Already in Sync** means there's nothing to send.
+- **UI-created resource:** click **Open pull request**. Checkly generates the code and temporarily reserves the existing resource for the project. Your monitoring keeps running; ownership stays pending until you deploy.
+- **Code-managed resource:** save your UI changes, review them under **Synchronize changes**, and click **Open pull request** to write them into the resource's source file. If a PR is already open, click **Update pull request** instead.
 
-Open the PR from the dialog or your project's **Pull requests** tab in **Projects**. That tab tracks PRs created through Checkly, with **Open**, **Merged**, and **Closed** filters.
+The window then shows **Pull request opened** with what's left to do: merge the PR, then deploy the project from CI or with `npx checkly deploy`. Open the PR from the window or your project's **Pull requests** tab in **Projects**. That tab tracks PRs created through Checkly, with **Open**, **Merged**, and **Closed** filters.
+
+To write the changes to a code-managed resource into your local files without a PR, click **Synchronize via the Checkly CLI**. Run `npx checkly deploy` in your project and, when asked, choose **Update my code with the changes made in Checkly**. See [Updating your code with changes made in Checkly](/cli/checkly-deploy#updating-your-code-with-changes-made-in-checkly).
 
 ## 3. Check out the PR and install dependencies
 
@@ -129,7 +137,7 @@ PR status may take a moment to update. Check the **Deployments** tab too: **Code
 
 **Update in code:** edit the PR branch, commit and push your changes, then rerun tests.
 
-**Update from Checkly:** save the resource again, then use **Update PR** or **Sync to code**. Before syncing a code-managed resource, keep a copy of any branch edits you need: Checkly rebuilds the branch from the default branch and can replace those edits. A pending export preserves other files but rewrites its generated resource files. Review the updated diff and rerun tests.
+**Update from Checkly:** save the resource again, then click **Update pull request** in the **Export to code** window. Before syncing a code-managed resource, keep a copy of any branch edits you need: Checkly rebuilds the branch from the default branch and can replace those edits. A pending export preserves other files but rewrites its generated resource files. Review the updated diff and rerun tests.
 
 **Close:** close the PR on GitHub. Before ownership is finalized, Checkly releases the reservation when it processes the close, unless another live PR still uses it. The resource keeps running. Closing a sync PR doesn't undo your UI edit.
 
@@ -139,9 +147,9 @@ Deploy after merging. If you deploy the PR branch before merging, closing the PR
 
 ## Use the CLI to import resources
 
-The dialog's **CLI** tab supplies a command to generate code locally. You create the branch and PR yourself. Manual import uses `npx checkly import`, then `npx checkly import apply`, then `npx checkly import commit`. The interactive prompts can also apply and commit the plan.
+In **Set up Monitoring as Code**, click **Import via the Checkly CLI** for a command that generates the resource's code locally: `npx checkly import <type>:<id>`. You create the branch and PR yourself. Manual import uses `npx checkly import`, then `npx checkly import apply`, then `npx checkly import commit`. The interactive prompts can also apply and commit the plan.
 
-Deployment doesn't automatically commit a manual import. `import commit` changes ownership in Checkly and is separate from a Git commit. Follow [Importing resources from the UI](/cli/importing) for the full workflow.
+Deployment doesn't automatically commit a manual import. `import commit` changes ownership in Checkly and is separate from a Git commit. While an import is applied but not committed, the **Export to code** window shows **Finish the import** with the `npx checkly import commit` command. Follow [Importing resources from the UI](/cli/importing) for the full workflow.
 
 Deploying manual import code before applying its plan creates duplicates. You can cancel an uncommitted plan with `npx checkly import cancel`, but cancellation doesn't undo changes already deployed.
 
@@ -150,7 +158,7 @@ Deploying manual import code before applying its plan creates duplicates. You ca
 | Problem | Next step |
 | --- | --- |
 | Repository missing or GitHub error | Check the App's connection to this Checkly account and its repository access. For a missing account or organization, follow [GitHub connection troubleshooting](/integrations/ci-cd/github/deployments#github-account-or-organization-missing). Look for an existing PR before retrying: it may have been created despite the error. The reservation stays protected; use `checkly import cancel` to cancel its uncommitted plan if you're abandoning the export. |
-| Checkly can't select the project | Choose the config folder and check its `logicalId`, `repoUrl`, and account. An existing project must already be deployed to this account. Use [manual import](/cli/importing) if automatic export can't use it. |
+| Checkly can't select the project | Pick the **Checkly project** in the repository and check its config's `logicalId`, `repoUrl`, and account. An existing project must already be deployed to this account. Use [manual import](/cli/importing) if automatic export can't use it. |
 | No source file, several candidates, or unsupported sync | Confirm the file that declares the resource. If Checkly can't patch it, edit the code directly. For a resource still managed in the UI, try manual import if the CLI supports its type. A project that only **References** a resource can't sync it. |
 | Dependencies, sign-in, secrets, or tests fail | Install dependencies in the config's package, use a supported Node.js version, check `whoami`, and supply the required secrets. Fix the reported error and rerun the test or preview. |
 | Reservation released or **Needs attention** after reopening | Resolve the competing project or import, then export or import again. Wait until the existing resources are linked to your project before deploying the old export files. |

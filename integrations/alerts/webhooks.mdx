@@ -16,27 +16,33 @@ import AlertChannelSecrets from '/snippets/alert-channel-secrets-callout.mdx';
 Webhooks allow you to POST custom payloads to any endpoint in your own infrastructure or a third party provider. In a nutshell, you can:
 
 - Create a **custom URL** by adding in authentication tokens or other secrets.
-- Create a **custom payload body** using any environment variables and specific instance variables per event. Note: that means that if you are attaching the webhook to a Group, you will be able to access Group-level variables, too.
+- Create a **custom payload body** using any environment variables and specific instance variables per event. If the check that triggers the alert belongs to a Group, you can also use the Group's variables, whether the webhook is attached to the check or to the Group.
 - **Debug and test the webhook** in the editor by sending test messages.
 
 ## Using Variables
 
 The example above shows a webhook configured to create a Jira ticket on each event. Notice the following:
 
-- We use the variable `JIRA_INSTANCE_URL` in the URL. We previously stored this variable in the [environment variables section](https://app.checklyhq.com/environment-variables). Alert-channel configurations accept both [environment variables](/platform/variables) and [secrets](/platform/secrets) using the same `{{NAME}}` syntax.
+- We use the variable `JIRA_INSTANCE_URL` in the URL. We previously stored this variable in the [environment variables section](https://app.checklyhq.com/environment-variables). Alert-channel configurations accept both [environment variables](/platform/variables) and [secrets](/platform/secrets) using the same `{{NAME}}` syntax. When a check has its own environment variable with the same name as an account variable, the alert uses the check's value.
 - We use the variable `CHECK_ID` in the payload. This is one of many event-based variables that will change with each call. See below for the complete list.
 
 In both cases we use the familiar Handlebars templating braces, i.e. `{{ }}` to insert the variable.
 
 <Note>
-  To avoid encoding, you can access your environment variables with triple brackets, i.e. `{{{USER_API_KEY}}}`
+  In the URL, header values and query parameter values, `{{NAME}}` inserts the value of a variable or secret as stored, so a variable or secret can hold a whole URL with a query string. In the payload body, double brackets HTML-escape the value: `&` arrives as `&amp;` and `=` as `&#x3D;`. To insert the raw value in the body, use triple brackets, i.e. `{{{USER_API_KEY}}}`. Triple brackets work in the URL, headers and query parameters too.
 </Note>
 
 A JSON payload template stays valid JSON when an inserted value contains a double quote or a line break: the value is escaped in the body we send. With `{{CHECK_NAME}}` a double quote arrives as `&quot;`, with `{{{CHECK_NAME}}}` as `\"`; a line break arrives as `\n` in both cases.
 
 <AlertChannelSecrets />
 
-You can use the following event-related variables in both URL and payload.
+When you promote a value with the lock icon, the field gets a `{{NAME}}` reference. This also works for a whole URL with a query string.
+
+You can use the following event-related variables in the payload, and in the URL, header values and query parameter values. Outside the payload, they are filled in only when the webhook has a payload template, and they are encoded so that they cannot change the request:
+
+- In the URL, the value is percent-encoded, e.g. a check named `a/b & c` arrives as `a%2Fb%20%26%20c`.
+- In header values, line breaks and other control characters become spaces, and non-ASCII characters are percent-encoded as UTF-8, e.g. `Café` arrives as `Caf%C3%A9`.
+- In query parameter values, the value is percent-encoded like any other query parameter value.
 
 | Variable                         | Description                                                                                                                                                                        |
 | -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -46,16 +52,18 @@ You can use the following event-related variables in both URL and payload.
 | `AI_ANALYSIS_ROOT_CAUSE`         | Description of possible root cause. Available when Rocky AI automation is enabled.                                                                                                       |
 | `AI_ANALYSIS_USER_IMPACT`        | Description of the user impact. Available when Rocky AI automation is enabled.                                                                                                           |
 | `ALERT_TITLE`                    | Human readable title, e.g. 'Check "My API check" has failed'                                                                                                                       |
-| `ALERT_TYPE`                     | Type of alert, e.g. "ALERT_FAILURE", "ALERT_RECOVERY", "ALERT_DEGRADED", "ALERT_DEGRADED_RECOVERY". See [alert states](/communicate/alerts/overview#alert-states) for all options. |
-| `API_CHECK_RESPONSE_STATUS_CODE` | The response status code, e.g. 200. Only populated for API checks.                                                                                                                 |
-| `API_CHECK_RESPONSE_STATUS_TEXT` | The response status text, e.g. "OK". Only populated for API checks.                                                                                                                |
-| `CHECK_ERROR_MESSAGE`            | The check error message                                                                                                                                                            |
+| `ALERT_TYPE`                     | Type of alert, e.g. "ALERT_FAILURE", "ALERT_RECOVERY", "ALERT_DEGRADED", "ALERT_DEGRADED_RECOVERY". See [failures, recoveries and reminders](#failures-recoveries-and-reminders) for which state change sends which type. |
+| `API_CHECK_REQUEST_METHOD`       | The HTTP method of the request, e.g. "GET". After a redirect, the method of the last request. Populated for API checks and URL monitors. See [which variables are filled per check type](#which-variables-are-filled-per-check-type) for what it holds when the request fails and when it's empty. |
+| `API_CHECK_REQUEST_URL`          | The URL of the request, e.g. `https://api.example.com/users?page=2`. After a redirect, the URL of the last request. Populated for API checks and URL monitors. See [which variables are filled per check type](#which-variables-are-filled-per-check-type) for what it holds when the request fails, when it's empty and how it's escaped. |
+| `API_CHECK_RESPONSE_STATUS_CODE` | The response status code, e.g. 200. Populated for API checks and URL monitors.                                                                                                     |
+| `API_CHECK_RESPONSE_STATUS_TEXT` | The response status text, e.g. "OK". Populated for API checks and URL monitors.                                                                                                    |
+| `CHECK_ERROR_MESSAGE`            | The check error message. In the payload it is always HTML-escaped, with double and triple brackets. In the URL, header values and query parameter values it is not. See [which variables are filled per check type](#which-variables-are-filled-per-check-type) for when it's empty.                           |
 | `CHECK_ID`                       | The UUID of the check                                                                                                                                                              |
 | `CHECK_DESCRIPTION`              | The description of the check, if set                                                                                                                                               |
 | `CHECK_NAME`                     | Full name of the check                                                                                                                                                             |
 | `CHECK_RESULT_ID`                | The UUID of the result that triggered this message                                                                                                                                 |
 | `CHECK_TYPE`                     | The check type, e.g. API, BROWSER  .                                                                                                                                               |
-| `GROUP_NAME`                     | The name of the group, if the check belongs to one.                                                                                                                                |
+| `GROUP_NAME`                     | The name of the group, if the check belongs to one. Empty for heartbeat monitors.                                                                                                  |
 | `IS_REMINDER`                    | Whether this alert is a reminder (`true`) or the initial alert (`false`).                                                                                                          |
 | `OTEL_TRACE_ID`                  | The OpenTelemetry trace ID for the check run. Empty when no trace ID is available. |
 | `OTEL_TRACE_LINK`                | URL to view the OpenTelemetry trace for the check run. Empty when no trace is available. |
@@ -66,8 +74,66 @@ You can use the following event-related variables in both URL and payload.
 | `RUN_LOCATION`                   | The location where the check ran, i.e. "N. California"                                                                                                                             |
 | `SSL_CHECK_DOMAIN`               | The domain of the SSL certificate. For ALERT_SSL only.                                                                                                                             |
 | `SSL_DAYS_REMAINING`             | How many days remain on the SSL certificate. For ALERT_SSL only.                                                                                                                   |
-| `STARTED_AT`                     | The ISO timestamp from when this check run started                                                                                                                                 |
-| `TAGS`                           | An array of tags assigned to the check. Have a look at our Opsgenie example below on how to render this to a JSON array.                                                           |
+| `STARTED_AT`                     | The ISO timestamp from when this check run started. For heartbeat monitors, the time of the heartbeat event in UTC, formatted as `YYYY-MM-DD HH:mm:ss`.                          |
+| `STATE`                          | Heartbeat monitors only. The state of the heartbeat event that triggered the alert, e.g. "LATE".                                                                                 |
+| `TAGS`                           | An array of tags assigned to the check, including the tags of its group. See [render tags as an array or a string](#render-tags-as-an-array-or-a-string).                        |
+
+### Which variables are filled per check type
+
+Not every variable has a value for every check type. An empty variable renders as an empty string.
+
+| Variable | When it has a value |
+| --- | --- |
+| `CHECK_ERROR_MESSAGE` | API checks and URL monitors: when the request fails. Browser checks: the first error of the run. Empty for TCP, DNS and heartbeat monitors. See below for details. |
+| `API_CHECK_REQUEST_URL`, `API_CHECK_REQUEST_METHOD` | API checks and URL monitors. Not set for other check types, so your own variable with the same name is used there. See below for details. |
+| `API_CHECK_RESPONSE_STATUS_CODE`, `API_CHECK_RESPONSE_STATUS_TEXT` | API checks and URL monitors: the response status. TCP monitors: `200` / `SUCCESS` or `500` / `ERROR`. Empty for DNS monitors, heartbeat monitors and Browser checks. |
+| `RESPONSE_TIME`, `RUN_LOCATION`, `REGION` | API checks, URL, TCP and DNS monitors, and Browser checks. Empty for heartbeat monitors. |
+| `GROUP_NAME` | The group's name, when the check belongs to a group. Always empty for heartbeat monitors, even when they belong to a group. |
+| `STATE` | Heartbeat monitors only. |
+
+For API checks and URL monitors, `CHECK_ERROR_MESSAGE` is filled when the request itself fails, for example with a refused connection. For API checks, it's also filled when the run fails before the request, for example in a setup script. It stays empty when the request succeeds but an assertion fails, for example on an unexpected status code. Use `API_CHECK_RESPONSE_STATUS_CODE` for that case.
+
+For Browser checks, `CHECK_ERROR_MESSAGE` holds the first error of the run. It is cut to its first 300 characters, then its line breaks are removed, so the lines of the error run together.
+
+For `API_CHECK_REQUEST_URL` and `API_CHECK_REQUEST_METHOD`:
+
+- If the request fails without a complete response, for example after a refused connection, a timeout or a failed redirect, they hold the check's own method and URL. In that URL, `{{GROUP_BASE_URL}}` is filled in but other variables aren't, and query parameters set in their own fields are left out. If a setup script ran, they hold the method and URL as the script left them, without the query parameters it sets in `request.queryParameters`.
+- In such a URL, a variable at the start or in the path can arrive percent-encoded, e.g. `%7B%7BBASE_URL%7D%7D/health`. The URL is empty when it can't be parsed, for example because of a variable in the host or before the port, e.g. `https://{{HOST}}/health` or `{{BASE_URL}}:8080/health`.
+- Both are empty when the run has no request data, for example when a setup script fails, and for `ALERT_SSL` alerts of API checks and URL monitors.
+- Values of [secrets](/platform/secrets) in the URL arrive as `*********`, with [a few exceptions](/platform/variables#overview). Other values can arrive in clear text, for example variables that aren't saved as secrets, or tokens that a redirect or a setup script adds.
+- In the payload, double quotes, single quotes, backticks, backslashes and angle brackets in the URL are percent-encoded, so that the URL can't break a JSON payload. In a JSON or plain text payload, use triple brackets, i.e. `{{{API_CHECK_REQUEST_URL}}}`, to keep `=` and `&` as they are.
+
+Where they're empty or not set, put the URL and method in the check's description and use `CHECK_DESCRIPTION`. For `ALERT_SSL` alerts, `CHECK_DESCRIPTION` is empty too, so use `SSL_CHECK_DOMAIN`.
+
+A test message from the webhook editor uses an example API check, so it shows `GET` and `https://api.checklyhq.com/v1/runtimes`, not your check's method and URL.
+
+When a heartbeat monitor misses a ping, `ALERT_TYPE` is `ALERT_FAILURE` and `STATE` is `FAILING`. For example, this template:
+
+```json
+{
+  "check": "{{CHECK_NAME}}",
+  "type": "{{CHECK_TYPE}}",
+  "alertType": "{{ALERT_TYPE}}",
+  "state": "{{STATE}}",
+  "startedAt": "{{STARTED_AT}}"
+}
+```
+
+sends:
+
+```json
+{
+  "check": "Nightly backup",
+  "type": "HEARTBEAT",
+  "alertType": "ALERT_FAILURE",
+  "state": "FAILING",
+  "startedAt": "2026-11-09 00:30:21"
+}
+```
+
+### Body format
+
+If the rendered template is valid JSON, Checkly sends it with `Content-Type: application/json`. Otherwise it sends the rendered text as is, with `Content-Type: application/x-www-form-urlencoded`. To send plain text, add a `Content-Type: text/plain` header to the webhook. Adding `Content-Type: application/json` doesn't fix a template that renders invalid JSON, for example because of a missing comma: Checkly then sends the whole text as one JSON string.
 
 ### Using AI analysis data in alerts
 
@@ -121,6 +187,28 @@ This template:
 ```
 
 renders `payments`. Both `:` and `=` separators are supported. If neither `team:...` nor `team=...` exists, the template renders the fallback `UNKNOWN`. If multiple tags match, Checkly returns the first one.
+
+#### Render tags as an array or a string
+
+`TAGS` is an array. Some receivers want a JSON array, others a single string. For the tags `team:payments` and `env=prod`, this template:
+
+```json
+{
+  "tags": [{{#each TAGS}}"{{{this}}}"{{#unless @last}},{{/unless}}{{/each}}],
+  "tags_text": "{{{TAGS}}}"
+}
+```
+
+renders:
+
+```json
+{
+  "tags": ["team:payments", "env=prod"],
+  "tags_text": "team:payments,env=prod"
+}
+```
+
+Use triple brackets: with `{{this}}` or `{{TAGS}}`, a tag like `env=prod` arrives as `env&#x3D;prod`.
 
 <Tip>
   Send a test message from the webhook editor to inspect the rendered request before saving your alert channel.
@@ -269,6 +357,35 @@ Checkly will retry your webhook up to **5 times** if the request fails, for exam
 
 This means that for checks on a 1 minute schedule, there is a potential overlap between a failure alert and recovery alert. For this reason every webhook we send has a timestamp in the `x-checkly-timestamp` header. You can use this timestamp on the receiving end to ignore any webhooks that come in "late".
 
+A retry sends the same body, `x-checkly-timestamp` and `x-checkly-signature` as the first attempt. A response that takes longer than 5 seconds counts as a failure, so a slow endpoint can receive the same webhook again even though it processed the first request. Respond quickly and [deduplicate](#deduplicate-notifications) on the receiving end.
+
+## Failures, recoveries and reminders
+
+Every webhook is about one check result. These variables tell you how notifications relate to each other.
+
+### Match a recovery to its failure
+
+A failure and the recovery that follows it share `CHECK_ID`. `CHECK_RESULT_ID` and `STARTED_AT` belong to the run that triggered each notification: the recovery carries the first passing run. To close the incident a failure opened, match the recovery on `CHECK_ID`, and compare the two `STARTED_AT` values to get the duration.
+
+`ALERT_TYPE` depends on the state change:
+
+| State change | `ALERT_TYPE` |
+| --- | --- |
+| Passing or degraded to failing | `ALERT_FAILURE` |
+| Passing or failing to degraded | `ALERT_DEGRADED` |
+| Failing to passing | `ALERT_RECOVERY` |
+| Degraded to passing | `ALERT_DEGRADED_RECOVERY`, or `ALERT_RECOVERY` if an alert was triggered before the check went from failing to degraded, even one silenced by mute or a maintenance window |
+
+A degraded notification is sent only to channels with **a check degrades** turned on. If your receiver closes incidents on `ALERT_RECOVERY` only, a check that failed, degraded and then passed still closes them.
+
+### Reminders
+
+A reminder repeats the `ALERT_TYPE` of the alert it reminds you about, with `IS_REMINDER` set to `true` and `REMINDER_SEQUENCE` counting up from `1`. `CHECK_RESULT_ID` and `STARTED_AT` belong to the latest failing run, so they change from one reminder to the next while the check keeps running.
+
+### Deduplicate notifications
+
+To recognize a webhook you already processed, for example after a retry, combine `CHECK_RESULT_ID`, `ALERT_TYPE` and `REMINDER_SEQUENCE`. Together they identify one notification, and retries resend the same values.
+
 ## Webhook Examples
 
 The following examples give an idea how to integrate Checkly with 3rd party alerting and issue tracking systems.
@@ -285,7 +402,7 @@ alert by POST-ing the following body
 {
   "message": "{{ALERT_TITLE}}",
   "description": "{{ALERT_TYPE}} <br>{{STARTED_AT}} ({{RESPONSE_TIME}}ms) <br>{{RESULT_LINK}}",
-  "tags": [{{#each TAGS}} "{{this}}" {{#unless @last}},{{/unless}} {{/each}}]
+  "tags": [{{#each TAGS}} "{{{this}}}" {{#unless @last}},{{/unless}} {{/each}}]
 }
 ```
 
@@ -372,13 +489,46 @@ Send a message using [Pushover](https://pushover.net/) by posting this body:
 }
 ```
 
+### Slack incoming webhook
+
+To send alerts to a Slack workspace that isn't connected to your Checkly account, for example a second workspace or one where the [Checkly Slack app](/integrations/alerts/slack) isn't approved, post them to an incoming webhook of a Slack app you create. This uses a generic **Webhook** alert channel, not the deprecated **Slack webhook** alert channel:
+
+1. In Slack, create an app in the workspace, turn on **Incoming Webhooks**, select **Add New Webhook to Workspace** and pick the channel. Copy the webhook URL. See Slack's guide to [sending messages using incoming webhooks](https://docs.slack.dev/messaging/sending-messages-using-incoming-webhooks). Depending on your workspace's settings, installing the app can need an admin's approval.
+2. In Checkly, add a **Webhook** alert channel with the method `POST` and the webhook URL as the URL.
+3. Use a body with a `text` field, for example:
+
+   ```json
+   {
+     "text": "{{{ALERT_TITLE}}}\n{{{RESULT_LINK}}}"
+   }
+   ```
+
+The triple braces stop quotes in the check name, and `&` or `=` in the link, from being HTML-escaped. See [Using Variables](#using-variables).
+
+Compared to the Checkly Slack app:
+
+- Each webhook URL posts to the one channel you picked when you created it. To alert another channel, create another webhook and another alert channel.
+- Each alert is posted as a new message.
+- The message contains only what your body template includes. You write the message format yourself.
+
 ### Trello
 
-You can create a [Trello](https://trello.com) card using just the URL and no payload:
+You can create a [Trello](https://trello.com) card with a `POST` to this URL:
 
 ```
-https://api.trello.com/1/cards?idList=5b28c04aed47522097be8bc4&key={{TRELLO_KEY}}&token={{TRELLO_TOKEN}}&name={{CHECK_NAME}}
+https://api.trello.com/1/cards?idList=5b28c04aed47522097be8bc4&key={{TRELLO_KEY}}&token={{TRELLO_TOKEN}}
 ```
+
+and this payload:
+
+```json
+{
+  "name": "{{{ALERT_TITLE}}}",
+  "desc": "{{{RESULT_LINK}}}"
+}
+```
+
+Event variables such as `ALERT_TITLE` are filled in only when the webhook has a payload template, so put them in the payload, not in the URL alone.
 
 ### SSL alert
 

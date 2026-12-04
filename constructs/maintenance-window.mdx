@@ -6,6 +6,8 @@ canonical: 'https://www.checklyhq.com/docs/constructs/maintenance-window/'
 mode: "wide"
 ---
 
+import { Supported, NotSupported } from '/snippets/support-icons.jsx';
+
 <Tip>
 Learn more about maintenance windows in [the maintenance windows documentation](/communicate/maintenance-windows/overview).
 </Tip>
@@ -44,18 +46,19 @@ new MaintenanceWindow("weekly-backup", {
 ## Configuration
 
 | Parameter | Type | Required | Default | Description |
-|-----------|------|----------|---------|-------------|
-| `name` | `string` | ✅ | - | Name of the maintenance window |
-| `startsAt` | `Date` | ✅ | - | Start date and time (ISO 8601 timestamp) |
-| `endsAt` | `Date` | ✅ | - | End date and time (ISO 8601 timestamp) |
-| `tags` | `string[]` | ❌ | `[]` | Tags that filter which checks are paused |
-| `repeatInterval` | `number` | ❌ | - | Repeat interval from the first occurrence |
-| `repeatUnit` | `string` | ❌ | - | Repeat strategy: `'DAY'` \| `'WEEK'` \| `'MONTH'` |
-| `repeatEndsAt` | `Date` | ❌ | - | When to stop repeating (ISO 8601 timestamp) |
-| `timezone` | `string` | ❌ | UTC | IANA time zone used to schedule recurring occurrences |
-| `pauseAllChecks` | `boolean` | ❌ | `false` | Pause every check in the account, regardless of `tags` |
-| `silenceAlertsTags` | `string[]` | ❌ | `[]` | Tags that filter which checks have their alerts silenced |
-| `silenceAllAlerts` | `boolean` | ❌ | `false` | Silence alerts for every check in the account |
+|-----------|------|:--------:|---------|-------------|
+| `name` | `string` | <Supported label="Required" /> | - | Name of the maintenance window |
+| `startsAt` | `Date` | <Supported label="Required" /> | - | Start date and time (ISO 8601 timestamp) |
+| `endsAt` | `Date` | <Supported label="Required" /> | - | End date and time (ISO 8601 timestamp) |
+| `tags` | `string[]` | <NotSupported label="Not required" /> | `[]` | Tags that filter which checks are paused |
+| `repeatInterval` | `number` | <NotSupported label="Not required" /> | - | Repeat interval from the first occurrence |
+| `repeatUnit` | `string` | <NotSupported label="Not required" /> | - | Repeat strategy: `'DAY'` \| `'WEEK'` \| `'MONTH'` |
+| `repeatCron` | `string` | <NotSupported label="Not required" /> | - | Five-field cron expression that sets when the window repeats. Can't be combined with `repeatInterval` and `repeatUnit`. Requires CLI 10.6.0 or later. |
+| `repeatEndsAt` | `Date` | <NotSupported label="Not required" /> | - | When to stop repeating (ISO 8601 timestamp) |
+| `timezone` | `string` | <NotSupported label="Not required" /> | UTC | IANA time zone used to schedule recurring occurrences |
+| `pauseAllChecks` | `boolean` | <NotSupported label="Not required" /> | `false` | Pause every check in the account, regardless of `tags` |
+| `silenceAlertsTags` | `string[]` | <NotSupported label="Not required" /> | `[]` | Tags that filter which checks have their alerts silenced |
+| `silenceAllAlerts` | `boolean` | <NotSupported label="Not required" /> | `false` | Silence alerts for every check in the account |
 
 ### `MaintenanceWindow` Options
 
@@ -212,6 +215,38 @@ new MaintenanceWindow("monthly-db", {
 **Use cases**: Time-based recurrence patterns, maintenance scheduling consistency, automated repetition.
 </ResponseField>
 
+<ResponseField name="repeatCron" type="string">
+Requires Checkly CLI 10.6.0 or later. A five-field cron expression that sets when the maintenance window repeats: minute, hour, day of month, month, and day of week. Checkly reads the expression in the window's `timezone`. See [Repeating on a cron schedule](/communicate/maintenance-windows/overview#repeating-on-a-cron-schedule) for the forms each field accepts.
+
+The expression follows these rules:
+
+- The minute is a single number from 0 to 59. The hour is a single number from 0 to 23. The window starts at most once a day.
+- The expression has at most 100 characters.
+- `startsAt` must be a time the expression matches.
+- Each occurrence must end before the next one starts. The time from `startsAt` to `endsAt` must be shorter than the shortest gap between two starts.
+- `repeatCron` can't be combined with `repeatInterval` and `repeatUnit`.
+
+**Usage:**
+
+{/* typecheck-wrap: MaintenanceWindow */}
+```ts highlight={6}
+new MaintenanceWindow("weeknight-deploys", {
+  name: "Weeknight Deployments",
+  timezone: "Europe/Berlin",
+  startsAt: new Date("2027-01-04T21:30:00.000Z"), // Monday at 22:30 in Berlin
+  endsAt: new Date("2027-01-04T22:30:00.000Z"),
+  repeatCron: "30 22 * * 1-5", // 22:30 every Monday to Friday
+  /* More options... */
+})
+```
+
+<Warning>
+The CLI always sends `repeatCron` on deploy. If you remove `repeatCron` from your code, or a cron schedule was set for the window in the Checkly UI, the next deploy turns the cron schedule off.
+</Warning>
+
+**Use cases**: Maintenance on a set weekday of the month, weekday-only maintenance, schedules that intervals can't express.
+</ResponseField>
+
 <ResponseField name="repeatEndsAt" type="Date">
 When to stop repeating the maintenance window (ISO 8601 timestamp in UTC). If not specified, the maintenance window will repeat indefinitely.
 
@@ -342,6 +377,20 @@ new MaintenanceWindow("quiet-period", {
     ```
   </Tab>
 
+  <Tab title="Monthly Patching (Cron)">
+    {/* typecheck-wrap: MaintenanceWindow */}
+    ```ts
+    new MaintenanceWindow("monthly-patching", {
+      name: "Monthly Database Patching",
+      tags: ["database"],
+      timezone: "Europe/Berlin",
+      startsAt: new Date("2027-01-12T01:00:00.000Z"), // Second Tuesday of January at 02:00 in Berlin
+      endsAt: new Date("2027-01-12T03:00:00.000Z"), // 2-hour window
+      repeatCron: "0 2 * * 2#2", // Second Tuesday of every month at 02:00
+    })
+    ```
+  </Tab>
+
   <Tab title="Emergency Maintenance">
     {/* typecheck-wrap */}
     ```ts
@@ -396,5 +445,5 @@ new MaintenanceWindow("quiet-period", {
 </Warning>
 
 <Info>
-**Time Zones**: Always use UTC timestamps for consistency across different time zones. Convert your local maintenance times to UTC.
+**Time Zones**: Write `startsAt` and `endsAt` as UTC timestamps. Set `timezone` so that a repeating window keeps its local time across daylight-saving changes.
 </Info>

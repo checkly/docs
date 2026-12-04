@@ -6,6 +6,8 @@ canonical: 'https://www.checklyhq.com/docs/constructs/alert-channel/'
 mode: "wide"
 ---
 
+import { Supported, NotSupported } from '/snippets/support-icons.jsx';
+
 Alert channels let you get alert notifications when a check or monitor fails. [Learn more about alerting in our docs](/communicate/alerts/overview/).
 
 ## Common properties
@@ -16,12 +18,12 @@ All alert channels share a set of common properties to define when / how they sh
 Configure common alert channel properties:
 
 | Property | Type | Required | Default | Description |
-|----------|------|----------|---------|-------------|
-| `sendRecovery` | `boolean` | ❌ | `true` | Send notifications when checks recover |
-| `sendFailure` | `boolean` | ❌ | `true` | Send notifications when checks fail |
-| `sendDegraded` | `boolean` | ❌ | `false` | Send notifications when checks degrade |
-| `sslExpiry` | `boolean` | ❌ | `false` | Send notifications for SSL certificate expiry |
-| `sslExpiryThreshold` | `number` | ❌ | `30` | Days before SSL expiry to send notification |
+|----------|------|:--------:|---------|-------------|
+| `sendRecovery` | `boolean` | <NotSupported label="Not required" /> | `true` | Send notifications when checks recover. Degraded recoveries (`ALERT_DEGRADED_RECOVERY`) also need `sendDegraded` |
+| `sendFailure` | `boolean` | <NotSupported label="Not required" /> | `true` | Send notifications when checks fail |
+| `sendDegraded` | `boolean` | <NotSupported label="Not required" /> | `false` | Send notifications when checks degrade |
+| `sslExpiry` | `boolean` | <NotSupported label="Not required" /> | `false` | Send notifications for SSL certificate expiry |
+| `sslExpiryThreshold` | `number` | <NotSupported label="Not required" /> | `30` | Days before SSL expiry to send notification |
 
 Alert channels are assigned to checks, monitors, and groups by instantiating a class and adding the resulting object to the
 `alertChannels` array:
@@ -66,3 +68,22 @@ If your `fromId()` references an invalid alert channel, the CLI will throw an er
 This is useful if you have multiple CLI projects, since you can reference the same alert channel in each project without needing to redefine it each time.
 
 If you have a single CLI project, instead of using `fromId()`, we recommend defining your alert channel within that CLI project and referencing its JS/TS object. This allows your alert channel to be managed as code alongside your other CLI resources, which makes it easier to manage and scale your alerting setup.
+
+## Integrations not included in your plan
+
+<Note>Enforced since CLI v10.5.0.</Note>
+
+`checkly validate`, `checkly test` and `checkly deploy` refuse an alert channel whose integration your plan doesn't include. This applies to new channels and to channels you deployed before:
+
+```text
+✖ [PagerdutyAlertChannel:pagerduty-1] Integration not included in your plan
+
+  This feature uses PagerDuty, which your plan doesn't include.
+
+  Hint: Upgrade your plan at https://app.checklyhq.com/accounts/<id>/billing,
+  or stop using PagerDuty in your project.
+```
+
+To fix it, [upgrade your plan](https://www.checklyhq.com/pricing/) or remove the channel from your project.
+
+The CLI asks the Checkly API which integrations your account can use and checks each alert channel construct against that list. It doesn't check an `EmailAlertChannel`, or a `WebhookAlertChannel` without a `webhookType` or with one the CLI doesn't know. Channels you reference with [`fromId()`](#using-fromid-to-reference-an-existing-channel) aren't checked either.

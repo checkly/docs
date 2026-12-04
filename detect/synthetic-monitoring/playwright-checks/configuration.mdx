@@ -90,6 +90,33 @@ export default defineConfig({
 
 Learn more about [best practices to organize and structure your Playwright tests](/detect/synthetic-monitoring/playwright-checks/test-organization/) for synthetic monitoring.
 
+## Use Google Chrome
+
+Playwright projects run in Playwright's bundled Chromium by default. To run a project in Google Chrome, set `channel` to `chrome` in your `playwright.config.ts/js` file:
+
+```typescript playwright.config.ts highlight={7}
+import { defineConfig, devices } from '@playwright/test'
+
+export default defineConfig({
+  projects: [
+    {
+      name: 'Google Chrome',
+      use: { ...devices['Desktop Chrome'], channel: 'chrome' },
+    },
+  ],
+})
+```
+
+Checkly provides a recent stable version of Chrome. You can't select a specific Chrome version. Chrome includes the H.264 and AAC media codecs, which Playwright's bundled Chromium may not have.
+
+Google Chrome is available on public locations. On [private locations](/platform/private-locations/overview), the Checkly Agent doesn't include Chrome on arm64 hosts, so `chrome` projects there fail with `Chromium distribution 'chrome' is not found`.
+
+Only the `chrome` channel is supported. Projects that use `msedge` or a prerelease channel such as `chrome-beta` fail with a Playwright error like `Chromium distribution 'msedge' is not found`.
+
+<Note>
+`devices['Desktop Chrome']` sets a fixed user agent that comes from your Playwright version. Your pages see that user agent, not the version of the Chrome that runs the test. Use `browser.version()` to get the Chrome version.
+</Note>
+
 ## Monitoring customizations
 
 A Playwright Check Suite inherits multiple properties from the abstract `Check` class:

@@ -7,6 +7,7 @@ mode: "wide"
 ---
 
 import GeneralMonitorOptionsTable from '/snippets/general-monitor-options-table.mdx';
+import { Supported, NotSupported } from '/snippets/support-icons.jsx';
 
 <Tip>
 Learn more about SSL monitors in [the SSL monitor overview](/detect/uptime-monitoring/ssl-monitors/overview).
@@ -94,10 +95,10 @@ SSL monitors have SSL-specific settings and inherit the standard monitor options
 <Tab title="SSL monitor settings">
 
 | Parameter | Type | Required | Default | Description |
-|-----------|------|----------|---------|-------------|
-| `request` | `object` | ✅ | - | SSL connection and certificate configuration |
-| `degradedResponseTime` | `number` | ❌ | `3000` | Handshake time in milliseconds at which the monitor is marked degraded |
-| `maxResponseTime` | `number` | ❌ | `10000` | Handshake time in milliseconds at which the monitor is marked failed |
+|-----------|------|:--------:|---------|-------------|
+| `request` | `object` | <Supported label="Required" /> | - | SSL connection and certificate configuration |
+| `degradedResponseTime` | `number` | <NotSupported label="Not required" /> | `3000` | Handshake time in milliseconds at which the monitor is marked degraded |
+| `maxResponseTime` | `number` | <NotSupported label="Not required" /> | `10000` | Handshake time in milliseconds at which the monitor is marked failed |
 
 </Tab>
 <Tab title="General Monitor Settings">
@@ -131,12 +132,12 @@ new SslMonitor("my-ssl-monitor", {
 **Parameters:**
 
 | Parameter | Type | Required | Default | Description |
-|-----------|------|----------|---------|-------------|
-| `hostname` | `string` | ✅ | - | The hostname to connect to and validate (no scheme or port) |
-| `port` | `number` | ❌ | `443` | TCP port to connect to (1–65535) |
-| `ipFamily` | `string` | ❌ | `'IPv4'` | IP family: `'IPv4'` \| `'IPv6'` |
-| `sslConfig` | `SslConfig` | ✅ | - | TLS handshake and certificate options (see below) |
-| `assertions` | `SslAssertion[]` | ❌ | `[]` | Certificate/handshake assertions using `SslAssertionBuilder` |
+|-----------|------|:--------:|---------|-------------|
+| `hostname` | `string` | <Supported label="Required" /> | - | The hostname to connect to and validate (no scheme or port) |
+| `port` | `number` | <NotSupported label="Not required" /> | `443` | TCP port to connect to (1–65535) |
+| `ipFamily` | `string` | <NotSupported label="Not required" /> | `'IPv4'` | IP family: `'IPv4'` \| `'IPv6'` |
+| `sslConfig` | `SslConfig` | <Supported label="Required" /> | - | TLS handshake and certificate options (see below) |
+| `assertions` | `SslAssertion[]` | <NotSupported label="Not required" /> | `[]` | Certificate/handshake assertions using `SslAssertionBuilder` |
 
 </ResponseField>
 
@@ -329,6 +330,18 @@ SslAssertionBuilder.certificate("keySizeBits").greaterThan(1024)
 // Assert on a nested chain field with a JSONPath expression
 SslAssertionBuilder.jsonResponse("$.chain[0].keySizeBits").greaterThan(2048)
 // Equivalent to: { source: 'JSON_RESPONSE', property: '$.chain[0].keySizeBits', comparison: 'GREATER_THAN', target: '2048' }
+
+// Require a hybrid post-quantum key exchange (e.g. X25519MLKEM768)
+SslAssertionBuilder.jsonResponse("$.keyExchangeGroup").contains("MLKEM")
+// Equivalent to: { source: 'JSON_RESPONSE', property: '$.keyExchangeGroup', comparison: 'CONTAINS', target: 'MLKEM' }
+
+// Require forward secrecy
+SslAssertionBuilder.jsonResponse("$.forwardSecrecy").equals(true)
+// Equivalent to: { source: 'JSON_RESPONSE', property: '$.forwardSecrecy', comparison: 'EQUALS', target: 'true' }
+
+// Pin the curve of the leaf certificate's EC key
+SslAssertionBuilder.jsonResponse("$.certificate.keyCurve").equals("secp384r1")
+// Equivalent to: { source: 'JSON_RESPONSE', property: '$.certificate.keyCurve', comparison: 'EQUALS', target: 'secp384r1' }
 ```
 
 Use the `TlsVersion` and `CipherSuite` constants for type-safe comparisons:

@@ -109,6 +109,19 @@ Each assertion has a `source`, an optional `property` (a field selector), a `com
 | `ocspStatus` | exact | Decoded stapled-OCSP status: `good`, `revoked`, or `unknown` |
 | `resolvedIp` | string | The IP address the hostname resolved to |
 
+Some fields of the response document have no `CONNECTION` or `CERTIFICATE` property. Assert on them with `JSON_RESPONSE`:
+
+| JSONPath | Description |
+|----------|-------------|
+| `$.keyExchangeGroup` | Negotiated key exchange group (e.g. `X25519`, `secp256r1`, `X25519MLKEM768`) |
+| `$.handshakeSignatureAlgorithm` | Signature scheme the server used to authenticate the handshake (e.g. `ecdsa_secp256r1_sha256`) |
+| `$.alpnProtocol` | Negotiated application protocol (e.g. `h2`, `http/1.1`) |
+| `$.forwardSecrecy` | Whether the key exchange provides forward secrecy |
+| `$.certificate.keyCurve` | Named curve of the leaf certificate's EC key (e.g. `secp256r1`, `secp384r1`) |
+| `$.chain[0].keyCurve` | Named curve of the issuer certificate's EC key |
+
+These fields are absent when the handshake or the certificate does not provide them, for example `keyCurve` on an RSA key.
+
 The comparisons available depend on the property's type:
 
 | Type | Comparisons |

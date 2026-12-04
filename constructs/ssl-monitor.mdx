@@ -330,6 +330,18 @@ SslAssertionBuilder.certificate("keySizeBits").greaterThan(1024)
 // Assert on a nested chain field with a JSONPath expression
 SslAssertionBuilder.jsonResponse("$.chain[0].keySizeBits").greaterThan(2048)
 // Equivalent to: { source: 'JSON_RESPONSE', property: '$.chain[0].keySizeBits', comparison: 'GREATER_THAN', target: '2048' }
+
+// Require a hybrid post-quantum key exchange (e.g. X25519MLKEM768)
+SslAssertionBuilder.jsonResponse("$.keyExchangeGroup").contains("MLKEM")
+// Equivalent to: { source: 'JSON_RESPONSE', property: '$.keyExchangeGroup', comparison: 'CONTAINS', target: 'MLKEM' }
+
+// Require forward secrecy
+SslAssertionBuilder.jsonResponse("$.forwardSecrecy").equals(true)
+// Equivalent to: { source: 'JSON_RESPONSE', property: '$.forwardSecrecy', comparison: 'EQUALS', target: 'true' }
+
+// Pin the curve of the leaf certificate's EC key
+SslAssertionBuilder.jsonResponse("$.certificate.keyCurve").equals("secp384r1")
+// Equivalent to: { source: 'JSON_RESPONSE', property: '$.certificate.keyCurve', comparison: 'EQUALS', target: 'secp384r1' }
 ```
 
 Use the `TlsVersion` and `CipherSuite` constants for type-safe comparisons:

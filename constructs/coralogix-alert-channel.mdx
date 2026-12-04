@@ -1,0 +1,96 @@
+---
+title: 'Coralogix Alert Channel'
+description: 'Learn how to configure Coralogix alert channels with the Checkly CLI.'
+sidebarTitle: 'Coralogix'
+canonical: 'https://www.checklyhq.com/docs/constructs/coralogix-alert-channel/'
+---
+
+import AlertChannelOptionsText from '/snippets/alert-channel-options-text.mdx';
+import AlertChannelPlanIntegrationNote from '/snippets/alert-channel-plan-integration-note.mdx';
+
+<Tip>
+For general information about alerting, see our docs on [the Coralogix integration](/integrations/observability/coralogix#alert-channel-to-coralogix-logs) and [alerting with Checkly](/communicate/alerts/overview/).
+</Tip>
+
+Sends alert notifications to Coralogix Logs. Coralogix has no construct of its own: use a [`WebhookAlertChannel`](/constructs/webhook-alert-channel) with `webhookType: 'WEBHOOK_CORALOGIX'`. This creates the same channel as the Coralogix form in the Checkly web app.
+
+```ts
+import { WebhookAlertChannel } from 'checkly/constructs'
+
+const coralogixChannel = new WebhookAlertChannel('coralogix-channel-1', {
+  name: 'Coralogix',
+  webhookType: 'WEBHOOK_CORALOGIX',
+  method: 'POST',
+  url: 'https://ingress.eu2.coralogix.com/logs/v1/singles',
+  headers: [{ key: 'Authorization', value: 'Bearer <CORALOGIX_API_KEY>' }],
+  template: `{
+  "applicationName": "synthetics",
+  "subsystemName": "{{CHECK_NAME}}",
+  "computerName": "{{ CHECK_TYPE }}",
+  "severity": 3,
+  "text": {
+    "message": "{{ ALERT_TITLE }}",
+    "check_result_id": "{{CHECK_RESULT_ID}}",
+    "check_id": "{{CHECK_ID}}",
+    "check_name": "{{CHECK_NAME}}",
+    "check_type": "{{CHECK_TYPE}}",
+    "alert_type": "{{ALERT_TYPE}}",
+    {{#if AI_ANALYSIS_CLASSIFICATION}}
+    "ai_classification": "{{AI_ANALYSIS_CLASSIFICATION}}",
+    "ai_root_cause": "{{AI_ANALYSIS_ROOT_CAUSE}}",
+    "ai_link": "{{AI_ANALYSIS_LINK}}",
+    {{/if}}
+    "response_time": "{{RESPONSE_TIME}}",
+    "response_code": "{{API_CHECK_RESPONSE_STATUS_CODE}}",
+    "response_text": "{{API_CHECK_RESPONSE_STATUS_TEXT}}",
+    "run_location": "{{RUN_LOCATION}}",
+    "result_link": "{{RESULT_LINK}}",
+    "started_at": "{{STARTED_AT}}",
+    "group_name": "{{GROUP_NAME}}"
+  },
+  "category": "synthetic-test",
+  "className": "{{ CHECK_NAME }}"
+}`,
+  sendRecovery: true,
+  sendFailure: true,
+  sendDegraded: false,
+})
+```
+
+<Note>
+  If you need to reference existing alert channels that were created outside of your CLI project, use [`fromId()`](/constructs/alert-channel#using-fromid-to-reference-an-existing-channel).
+</Note>
+
+<AlertChannelPlanIntegrationNote integration="Coralogix" />
+
+## Configuration
+
+### Coralogix options
+
+<ResponseField name="name" type="string" required>
+Friendly name for the alert channel.
+</ResponseField>
+
+<ResponseField name="webhookType" type="string" required>
+Set it to `WEBHOOK_CORALOGIX`. Checkly then shows and handles the channel as a Coralogix channel.
+</ResponseField>
+
+<ResponseField name="method" type="string" required>
+Set it to `POST`.
+</ResponseField>
+
+<ResponseField name="url" type="URL | string" required>
+The Coralogix Logs API endpoint for the region of your Coralogix tenant, for example `https://ingress.eu2.coralogix.com/logs/v1/singles`.
+</ResponseField>
+
+<ResponseField name="headers" type="array" required>
+`[{ key: 'Authorization', value: 'Bearer <CORALOGIX_API_KEY>' }]`, with a Coralogix Send-Your-Data API key. You create the key under **Settings > Users and Teams > API Keys** in Coralogix.
+</ResponseField>
+
+<ResponseField name="template" type="string" required>
+The request body. Without a template, Checkly sends its generic webhook body, which does not have the `applicationName`, `subsystemName` and `text` fields of a Coralogix log entry. The example above uses the default Coralogix payload of the Checkly web app. You can use [Handlebars-style template variables](/integrations/alerts/webhooks#using-variables) to change it.
+</ResponseField>
+
+### General alert channel options
+
+<AlertChannelOptionsText />

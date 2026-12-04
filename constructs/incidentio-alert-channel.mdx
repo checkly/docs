@@ -98,6 +98,39 @@ new IncidentioAlertChannel('incidentio-channel-1', {
     `
 })
 ```
+
+The default payload puts the AI analysis only in `description`. To also send it as separate fields, for example to route or filter on the classification in incident.io, add them to `metadata`. Checkly fills in the `AI_ANALYSIS_*` variables when an AI analysis of the failure is finished at the time the alert is sent.
+
+{/* typecheck-wrap: IncidentioAlertChannel */}
+```ts highlight={11-15}
+new IncidentioAlertChannel('incidentio-channel-1', {
+  name: 'ACME alerts',
+  url: 'https://api.incident.io/v2/alert_events/checkly/xxxxx',
+  apiKey: 'xxxxx45afe73',
+  payload: `
+    {
+      "title": "{{ALERT_TITLE}}",
+      "description": "{{ALERT_TITLE}} at {{STARTED_AT}} in {{RUN_LOCATION}} {{RESPONSE_TIME}}ms\\n\\n{{#if AI_ANALYSIS_CLASSIFICATION}}# AI Analysis\\n\\n{{AI_ANALYSIS_CLASSIFICATION}}\\n\\n{{{AI_ANALYSIS_ROOT_CAUSE}}}\\nRead full analysis: {{AI_ANALYSIS_LINK}}{{/if}}",
+      "deduplication_key": "{{CHECK_ID}}",
+      "metadata": {
+        {{#if AI_ANALYSIS_CLASSIFICATION}}
+        "ai_analysis_classification": "{{AI_ANALYSIS_CLASSIFICATION}}",
+        "ai_analysis_root_cause": "{{{AI_ANALYSIS_ROOT_CAUSE}}}",
+        "ai_analysis_link": "{{AI_ANALYSIS_LINK}}",
+        {{/if}}
+        "alertType": "{{ALERT_TYPE}}",
+        "check_result_id": "{{CHECK_RESULT_ID}}",
+        "resultLink": "{{RESULT_LINK}}"
+      },
+      {{#contains ALERT_TYPE "RECOVERY"}}
+      "status": "resolved"
+      {{else}}
+      "status": "firing"
+      {{/contains}}
+    }
+    `
+})
+```
 </ResponseField>
 
 ### General alert channel options

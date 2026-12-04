@@ -8,8 +8,8 @@ canonical: 'https://www.checklyhq.com/docs/platform/filters/'
 Lists in the Checkly app that support filtering have a filter field above them. Each filter is a block with a field, an operator and a value, such as **status is failing**. Filters join with **and** or **or**. Groups let you mix both.
 
 <Frame>
-  <img className="block dark:hidden" src="/images/filters/filter-groups.png" alt="The Monitors date picker and filter field, with a status filter and a group that joins a tags filter and a name filter with or" />
-  <img className="hidden dark:block" src="/images/filters/filter-groups-dark.png" alt="The Monitors date picker and filter field, with a status filter and a group that joins a tags filter and a name filter with or" />
+  <img className="block dark:hidden" src="/images/filters/filter-groups.png" alt="The date picker and filter field, with a status filter and a group that joins a tags filter and a name filter with or" />
+  <img className="hidden dark:block" src="/images/filters/filter-groups-dark.png" alt="The date picker and filter field, with a status filter and a group that joins a tags filter and a name filter with or" />
 </Frame>
 
 ## Add a filter
@@ -45,12 +45,31 @@ Durations take a unit, such as `30s`, `5m`, `1h` or `1d`. Percentages are plain 
 | Group | The name of the check's group. |
 | URL | The URL the check requests. |
 | Logical ID | The ID of the check in your Checkly CLI project. |
-| Status | The current status of the check. |
+| Status | The current status of the check: **Passing**, **Degraded**, **Failing**, **Failed last 24h** or **Under maintenance**. **Failed last 24h** matches a check with a failed run in the last 24 hours, whatever its status now. Picked with other statuses, **Under maintenance** narrows them instead of adding to them: with **Failing**, it finds failing checks in a maintenance window. |
+| Activated | Whether the check and its group are activated. **activated is false** finds deactivated checks and the checks of deactivated groups. |
+| Muted | Whether the check's alert notifications are muted. |
 | Failing since | How long the check has been failing. A check that isn't failing never matches. |
 | Check type | The type of check. |
 | Tags | The tags of the check and of its group. |
 | Project | The [Checkly CLI](/cli/overview) project the check is deployed from. It shows when the account has checks deployed with the CLI. |
 | Traces | Whether the check receives traces. It shows when the account [imports traces](/resolve/traces/import/overview). |
+
+### Dashboard groups
+
+Switch the Dashboard to **Groups** to list your check groups. The groups list has its own fields.
+
+| Field | What it matches |
+|-------|-----------------|
+| Name | The name of the check group. |
+| Tags | The tags of the check group. |
+| Status | The worst status of the group's activated checks: **Passing**, **Degraded** or **Failing**. |
+| Activated | Whether the check group is activated. |
+| Muted | Whether the check group's alert notifications are muted. |
+| Checks | How many checks the group holds. |
+| Failing | How many of the group's activated checks are failing. |
+| Degraded | How many of the group's activated checks are degraded. |
+
+For example, **failing > 0 and checks >= 5** lists the groups of five or more checks with at least one failing.
 
 ### Heartbeats
 
@@ -181,9 +200,24 @@ More examples:
 
 ## Group the rows
 
-Reporting can list one row for each check and location. Type `group by location` or `groupBy:location` in the filter field and press Enter. A **group by Location** block appears in the field. The table adds a **Location** column before **Success**.
+The Dashboard and Reporting can group their rows with a **group by** block in the filter field. The block takes no **and** or **or** and can't go into a group. Drag it, or press Alt+Left or Alt+Right on it, to move it anywhere in the field. Remove it to ungroup the rows.
 
-The block groups the rows. It takes no **and** or **or** and can't go into a group. Drag it, or press Alt+Left or Alt+Right on it, to move it anywhere in the field. Remove it to go back to one row per check.
+### On the Dashboard
+
+Type `group by` in the filter field and pick **Check group**, **Project**, **Type** or **Status**. You can also type the whole block, such as `group by status` or `groupBy:status`, and press Enter. The checks list then shows a section for each value:
+
+| Group by | Sections |
+|----------|----------|
+| Check group | One for each check group, by name. Checks outside a group come last, under **Ungrouped**. |
+| Project | One for each [Checkly CLI](/cli/overview) project, by name. Checks not managed by code come last. |
+| Type | One for each type of check. |
+| Status | **Failing**, **Degraded**, **Passing**, **No results yet**, then **Deactivated**. |
+
+The Dashboard groups by one of these at a time.
+
+### In Reporting
+
+Reporting can list one row for each check and location. Type `group by location` or `groupBy:location` in the filter field and press Enter. A **group by Location** block appears in the field. The table adds a **Location** column before **Success**. Remove the block to go back to one row per check.
 
 ## Use the keyboard
 

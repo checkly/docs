@@ -1,0 +1,52 @@
+---
+title: 'Errors'
+sidebarTitle: 'Errors'
+description: 'Read the error responses of the Checkly Public API, including the body of a validation error and which of its fields are stable.'
+canonical: 'https://www.checklyhq.com/docs/api-reference/errors/'
+---
+
+The Checkly Public API answers a failed request with a `4xx` or `5xx` status code and a JSON body:
+
+| Field | Description |
+| --- | --- |
+| `statusCode` | The HTTP status code, for example `400`. |
+| `error` | The HTTP status text, for example `Bad Request`. |
+| `message` | A description of the error for people to read. |
+| `errorCode` | Only on some errors: a machine-readable reason, for example `ERR_ACCOUNT_NOT_ACCESSIBLE` on a `403` when the account in the `X-Checkly-Account` header is not accessible with your API key. |
+
+The status codes each endpoint can return are listed on its page in the API reference.
+
+## Validation errors
+
+When the path parameters, query parameters, headers, or request body do not match what the endpoint accepts, the API answers `400 Bad Request` and adds two fields to the body:
+
+| Field | Description |
+| --- | --- |
+| `validation.source` | The part of the request that failed: `params`, `query`, `headers`, or `payload`. |
+| `validation.keys` | The keys of the invalid values. |
+| `errors` | One entry for each problem found. Each entry has a `path` to the invalid value within that part of the request, a `code` naming the kind of problem, and a `message` for people to read. |
+
+For example, `GET /v1/checks?limit=500` asks for more than the 100 checks a page can hold and returns:
+
+```json
+{
+  "statusCode": 400,
+  "error": "Bad Request",
+  "message": "\"limit\" must be less than or equal to 100",
+  "validation": {
+    "source": "query",
+    "keys": ["limit"]
+  },
+  "errors": [
+    {
+      "path": ["limit"],
+      "code": "too_big",
+      "message": "Too big: expected number to be <=100"
+    }
+  ]
+}
+```
+
+<Warning>
+  The text of `message`, and of each `message` in `errors`, can change at any time. Do not parse it or compare it in your code. To handle an error in code, use `statusCode`, `error`, `errorCode`, `validation.source`, `validation.keys`, and the `path` and `code` of each entry in `errors`.
+</Warning>

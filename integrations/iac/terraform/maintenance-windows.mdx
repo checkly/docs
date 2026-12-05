@@ -42,4 +42,17 @@ resource "checkly_maintenance_window" "maintenance-nightly" {
 - Terraform manages the whole window, including `description` and the `status_page_visibility` attribute. Removing an attribute resets it to its default, such as `timezone` to UTC, and settings made in the Checkly UI on a Terraform-managed window show up as changes in your next plan.
 - A time zone can't be changed while a maintenance is active.
 
+From provider v2.1.0 on, `repeat_cron` repeats a window on a [cron expression](/communicate/maintenance-windows/overview#repeating-on-a-cron-schedule), read in `timezone`. `starts_at` must be a time the expression matches, and `repeat_cron` can't be combined with `repeat_unit` or `repeat_interval`:
+
+```terraform
+resource "checkly_maintenance_window" "maintenance-weekly" {
+  name        = "Weekly deployment"
+  starts_at   = "2025-02-15T21:00:00.000Z" // A Saturday, 22:00 in Berlin
+  ends_at     = "2025-02-15T23:00:00.000Z"
+  repeat_cron = "0 22 * * 6"               // Every Saturday at 22:00
+  timezone    = "Europe/Berlin"
+  tags        = ["database"]
+}
+```
+
 You can see all the configuration options for maintenance windows, as well as more examples, on the official Terraform registry [documentation page](https://registry.terraform.io/providers/checkly/checkly/latest/docs/resources/maintenance_window).

@@ -1,0 +1,77 @@
+---
+title: 'On-call notification settings'
+description: 'Choose how Checkly reaches you when an escalation policy pages you: contact methods and notification rules.'
+sidebarTitle: 'Notification settings'
+canonical: 'https://www.checklyhq.com/docs/communicate/on-call/notification-settings/'
+---
+
+Your notification settings decide how Checkly reaches you when an [escalation policy](/communicate/on-call/escalation-policies) pages you. Each person sets up their own. The settings apply in all your Checkly accounts, and only you can see your phone numbers.
+
+Go to **Settings** > **User settings** > **On-call notifications**.
+
+![The On-call notifications settings page](/images/docs/images/on-call/oncall_notification_settings.png)
+
+The page has two parts:
+
+- **Contact methods**: where Checkly can reach you.
+- **Notification rules**: when and how Checkly uses those methods.
+
+A contact method is only used when a notification rule includes it.
+
+## Contact methods
+
+{/* Depends on checkly/monorepo PR #6316 for iPhone: until it merges, only Android phones get push notifications. Remove this line when it merges. */}
+
+| Method | Notes |
+| --- | --- |
+| Email | Your sign-in email is added and verified for you. You can add up to 3 addresses. |
+| Phone number | Used for SMS and phone calls. You can add up to 3 numbers. |
+| Slack | Available when your account has Slack connected under **Integrations**. Checkly finds you in Slack by your sign-in email. |
+| Mobile app | Shows how many phones are signed in to the [Checkly mobile app](/communicate/on-call/mobile-app). |
+
+### Add an email address or phone number
+
+1. Click **Add contact method** and choose **Email address** or **Phone number**.
+2. For a phone number, pick the **Country** and enter the **Mobile number**.
+3. Click **Send code**. Checkly sends a 6-digit code to the address or number.
+4. Enter the **Verification code** and click **Verify**.
+
+You can click **Verify later** and finish from the **Contact methods** list with **Verify**. A method that is **Not verified** is not used until you verify it.
+
+When you verify a phone number and no rule reaches you by phone yet, Checkly adds two high urgency rules for it: a phone call immediately, then an SMS after 3 minutes. You can change them any time.
+
+To check that a method reaches you, open its menu and click **Send test email**, **Send test message** (Slack), **Send test SMS** or **Send test call**. Tests have a daily limit. To delete a method, open its menu and click **Remove**.
+
+## Notification rules
+
+Rules say how Checkly keeps trying to reach you after you are paged. Checkly follows your rules until someone acknowledges the alert.
+
+Each rule has:
+
+| Field | Options |
+| --- | --- |
+| **When** | **Immediately**, or after a number of minutes. |
+| **Method** | **Email**, **SMS**, **Phone call**, **Slack** or **Mobile app**. |
+| **Sends to** | The address or number the rule uses. **Mobile app** sends a push notification to every phone signed in to the app. |
+
+For example, an email immediately, then a phone call after 5 minutes.
+
+Click **Add rule** to add a rule, then **Save changes**. You can have up to 10 rules. Keep at least one rule so a page can reach you.
+
+A rule is skipped when its contact method cannot be used, for example a number that is not verified yet, or **Mobile app** while no phone is signed in to the app. The rule shows why it was skipped.
+
+### High and low urgency
+
+Turn on **Use different rules for low urgency alerts** to keep two lists of rules: **High urgency alerts** and **Low urgency alerts**. Low urgency alerts are P3, P4 and P5. For example, page yourself by phone for a P1, and only by email for a P4.
+
+{/* Depends on checkly/monorepo PR #7847 (daily SMS and call ceilings). Remove this line when it merges. */}
+## Daily limits on SMS and calls
+
+To protect against runaway paging, Checkly sends at most:
+
+| Limit | SMS | Phone calls |
+| --- | --- | --- |
+| Per person in an account, per day | 200 | 200 |
+| Per account, per day | 2,000 | 2,000 |
+
+Past a limit, the SMS or call is skipped, and the alert's timeline says the daily limit was reached. Email, Slack and mobile app notifications still go out.

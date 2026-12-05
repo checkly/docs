@@ -18,21 +18,23 @@ The status codes each endpoint can return are listed on its page in the API refe
 
 ## Validation errors
 
-When the path parameters, query parameters, headers, or request body do not match what the endpoint accepts, the API answers `400 Bad Request` and adds two fields to the body:
+When the path parameters, query parameters, headers, or request body do not match what the endpoint accepts, the API answers `400 Bad Request`. Validation reports every problem it finds in that part of the request at once, not only the first. The body adds these fields:
 
 | Field | Description |
 | --- | --- |
 | `validation.source` | The part of the request that failed: `params`, `query`, `headers`, or `payload`. |
-| `validation.keys` | The keys of the invalid values. |
-| `errors` | One entry for each problem found. Each entry has a `path` to the invalid value within that part of the request, a `code` naming the kind of problem, and a `message` for people to read. |
+| `validation.keys` | The paths of the problems, each joined with dots, for example `request.assertions.0.source`. Holds at most 100 entries. |
+| `validation.moreKeys` | Only when there are more than 100 keys: how many more there are than `validation.keys` lists. |
+| `errors` | One entry for each problem, at most 100. Each entry has a `path`, the object keys and array indexes from the root of that part of the request to the problem, for example `["request", "assertions", 0, "source"]`; a `code` naming the kind of problem, for example `invalid_type`, `too_big`, or `unrecognized_keys`; and a `message` for people to read. |
+| `moreErrors` | Only when there are more than 100 problems: how many more there are than `errors` lists. |
 
-For example, `GET /v1/checks?limit=500` asks for more than the 100 checks a page can hold and returns:
+For example, `GET /v1/checks?limit=101` asks for more than the 100 checks a page can hold and returns:
 
 ```json
 {
   "statusCode": 400,
   "error": "Bad Request",
-  "message": "\"limit\" must be less than or equal to 100",
+  "message": "\"limit\" Too big: expected number to be <=100",
   "validation": {
     "source": "query",
     "keys": ["limit"]
@@ -47,6 +49,10 @@ For example, `GET /v1/checks?limit=500` asks for more than the 100 checks a page
 }
 ```
 
+An unknown key is its own entry with the code `unrecognized_keys`. Its `path` is the path of its object followed by the key, so `GET /v1/checks?limt=10` gives the path `["limt"]` and the key `limt`.
+
+In a JSON request body, send numbers and booleans as JSON numbers and booleans, for example `10` and `true`, not as the strings `"10"` and `"true"`.
+
 <Warning>
-  The text of `message`, and of each `message` in `errors`, can change at any time. Do not parse it or compare it in your code. To handle an error in code, use `statusCode`, `error`, `errorCode`, `validation.source`, `validation.keys`, and the `path` and `code` of each entry in `errors`.
+  The text of `message`, and of each `message` in `errors`, can change at any time. Do not parse it or compare it in your code. To handle an error in code, use `statusCode`, `error`, `errorCode`, `validation.source`, `validation.keys`, `validation.moreKeys`, `moreErrors`, and the `path` and `code` of each entry in `errors`.
 </Warning>

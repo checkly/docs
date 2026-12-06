@@ -69,7 +69,7 @@ curl -X POST '<alert source URL>' \
 | `labels` | No | An object of string keys and values shown on the alert, up to 50. |
 | `groupKey` | No | Alerts with the same key, from any source, with the same escalation policy and Slack channel, join one group. |
 
-The URL answers `202` when it accepts the request. A request it refuses gets `400` with a message that explains why.
+The URL answers `202` when it accepts the request. A request it refuses gets `400` with a message that explains why. A title or description over its limit is cut, not refused.
 
 ## Priority
 
@@ -89,6 +89,8 @@ Any other severity leaves the alert without a priority. For Grafana and Alertman
 
 Until a source receives its first event, its page shows **Send a test alert**. A test alert follows your routing rules, like any other alert, so it pages whoever a matching rule pages. It shows in **Events** a few seconds later.
 
+The built-in **Checkly** source has no test alert. To test it, make a check fail.
+
 ## Alerts from your checks
 
 The built-in **Checkly** source turns your check results into alerts, so your checks can page on-call through your routing rules.
@@ -107,6 +109,8 @@ The built-in **Checkly** source turns your check results into alerts, so your ch
 To decide who is paged, add a [routing rule](/communicate/incident-response/routing) with the **Checkly** source. You can narrow it down by monitor, check group, tag, type and alert kind.
 
 The Checkly source has no URL and cannot be renamed or deleted. Its **Rules** tab lists the routing rules that apply to it, in the order they are checked.
+
+To see which rules catch one check, open the check or check group and go to **Retries & Alerting**. The **On-call** card lists the routing rules that catch it, from top to bottom. To add one, click **Add a rule for this check** or **Add a rule for this group**.
 
 ## Turn a source off
 

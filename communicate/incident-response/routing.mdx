@@ -19,6 +19,8 @@ An alert that no rule catches is not created. With no routing rules at all, no a
 
 A matching rule uses only its own escalation policy. If a matching rule has no policy, the alert is recorded and nobody is paged.
 
+New accounts start with two rules, **Failed and degraded checks** for the Checkly source and **All other alerts** for any source. Neither has an escalation policy yet, so pick one to start paging. See [What you start with](/communicate/on-call/overview#what-you-start-with).
+
 ## Create a rule
 
 1. Go to **Alerts** → **Routing rules** and click **New routing rule**.
@@ -41,7 +43,9 @@ An alert matches when it meets every condition of one source. Add more sources w
 
 ### Conditions on Checkly alerts
 
-When the source is **Checkly**, pick its **Kind**, then click **Add condition** to narrow the rule down. Checkly alerts carry no priority, so use these conditions instead.
+When the source is **Checkly**, the rule takes monitors and heartbeats. Pick a **Kind** to narrow it to one of them, then click **Add condition** to narrow it further. Checkly alerts carry no priority when rules are checked, so a **Priority** condition lets no monitor through. Use these conditions instead.
+
+{/* Error groups are a preview: they do not page anyone yet. Remove this line when error-group paging ships. */}
 
 | Kind | Conditions |
 | --- | --- |
@@ -68,7 +72,7 @@ Under **Then**, each action is optional.
 | Action | What it does |
 | --- | --- |
 | **Escalation policy** | The policy that pages people. Without one, the alert is recorded and nobody is paged. |
-| **Slack channel** | New alert groups post their card in this channel. For a private channel, invite the Checkly app to it first. |
+| **Slack channel** | New alerts post their card in this channel. For a private channel, invite the Checkly app to it first. |
 | **Set priority** | Gives the alert this priority. Leave it empty to keep the alert's own priority. Failed monitors are P1, degraded monitors are P3. |
 
 ## Order, edit and delete rules

@@ -24,6 +24,17 @@ Open **On-call** in the sidebar, under **Communicate**. The page has the tabs **
 | [Routing rule](/communicate/incident-response/routing) | Decides which escalation policy pages people for an alert. |
 | [Notification settings](/communicate/on-call/notification-settings) | How each person is reached when paged: email, SMS, phone call, Slack or the [mobile app](/communicate/on-call/mobile-app). |
 
+## What you start with
+
+The first time someone opens on-call or incident response in your account, Checkly creates a starter setup:
+
+- A **Default team** with you in it.
+- A **Default schedule** with one weekly rotation, **Around the clock**, with you on call, in your browser's timezone.
+- A **Default escalation policy** that pages the schedule, escalates after 30 minutes and repeats once.
+- The built-in Checkly [alert source](/communicate/incident-response/alert-sources) and two [routing rules](/communicate/incident-response/routing): **Failed and degraded checks** and **All other alerts**.
+
+The two routing rules have no escalation policy yet, so alerts are recorded but nobody is paged. The Alerts page says **Nobody is paged yet.** Click **Turn on paging** to open a routing rule and pick the escalation policy it pages. Each piece is created only if you are allowed to create it, and none is created again after you delete it.
+
 ## Setup order
 
 1. [Create a team](/communicate/on-call/teams) and add its members.
@@ -34,7 +45,7 @@ Open **On-call** in the sidebar, under **Communicate**. The page has the tabs **
 6. Add a [routing rule](/communicate/incident-response/routing) that pages the escalation policy. Without one, no alert is created.
 7. Send a test alert from the alert source to see who gets paged.
 
-The **Setup guide** link on the On-call page walks you through these steps and ticks each one off once it is done.
+The **Set up on-call** guide on the On-call page walks you through five steps: team and schedule, escalation policy, alert sources, routing rules, and a test alert. Some steps tick themselves off once done; for the others, click **Mark as done**. If you hide the guide, the **Setup guide** link brings it back.
 
 ![The Set up on-call guide with five steps](/images/docs/images/on-call/oncall_setup_guide.png)
 
@@ -46,19 +57,19 @@ If you page with PagerDuty or Opsgenie today, the **Import** tab brings your peo
 
 1. Pick the tool you page with.
 2. Paste a read-only API key and pick the region, then click **Test connection**. Checkly uses the key only to read your setup and never stores it.
-3. Review what was read. Untick anything you want to leave behind. People are matched to Checkly users by email, and no invites are sent.
+3. Review what was read. Each item is **Ready**, **Needs a look** or **Cannot import yet**. Untick anything you want to leave behind. People are matched to Checkly users by email, and no invites are sent.
 4. Click **Import** (the button shows how many items are ticked).
 
 ![The Import tab with the tools you can import from](/images/docs/images/on-call/oncall_import.png)
 
-The import changes nothing in your other tool. Upcoming overrides come along; past overrides and Opsgenie team routing rules are not imported. If an import stops, run it again: what it already created is reused.
+The import changes nothing in your other tool. Upcoming overrides come along; past overrides and Opsgenie team routing rules are not imported. If an import stops, run it again: what it already created is reused. Alert sources and routing rules are not imported: set them up in Checkly.
+
+People on imported schedules get Checkly's handoff emails from their next handoff. Turn them off in each schedule's settings.
 
 {/* Depends on checkly/monorepo PR #6092 (on-call in plans) and PR #7848 (losing on-call access). Remove this line when both merge. */}
-## Plans
+## If your account loses access
 
-On-call and incident response are part of the Communicate Team add-on, and of the Team trial. See [pricing](https://www.checklyhq.com/pricing/).
-
-If your account loses access, for example when the trial ends:
+If your account loses access to on-call:
 
 - Nobody is paged. Escalations stop, and the alert timeline says on-call is not part of the plan.
 - Alert sources do not accept new alerts.

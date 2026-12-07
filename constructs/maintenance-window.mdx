@@ -48,6 +48,7 @@ new MaintenanceWindow("weekly-backup", {
 | Parameter | Type | Required | Default | Description |
 |-----------|------|:--------:|---------|-------------|
 | `name` | `string` | <Supported label="Required" /> | - | Name of the maintenance window |
+| `description` | `string` | <NotSupported label="Not required" /> | - | Description of the maintenance window, up to 2000 characters |
 | `startsAt` | `Date` | <Supported label="Required" /> | - | Start date and time (ISO 8601 timestamp) |
 | `endsAt` | `Date` | <Supported label="Required" /> | - | End date and time (ISO 8601 timestamp) |
 | `tags` | `string[]` | <NotSupported label="Not required" /> | `[]` | Tags that filter which checks are paused |
@@ -76,6 +77,27 @@ new MaintenanceWindow("my-maintenance", {
 ```
 
 **Use cases**: Window identification, dashboard display, maintenance tracking.
+</ResponseField>
+
+<ResponseField name="description" type="string">
+A description of the maintenance window, up to 2000 characters. It appears below the name in the maintenance window editor.
+
+**Usage:**
+
+{/* typecheck-wrap: MaintenanceWindow */}
+```ts highlight={3}
+new MaintenanceWindow("my-maintenance", {
+  name: "Database Maintenance",
+  description: "Upgrading the primary database to a new major version.",
+  /* More options... */
+})
+```
+
+<Warning>
+The CLI always sends the description on deploy. A description set for the window in the Checkly UI is replaced by the one in your code, or cleared if your code doesn't set `description`. The deploy plan lists each description it replaces or clears, so review it before you confirm, and copy any description you want to keep into your code.
+</Warning>
+
+**Use cases**: Explaining the reason for the maintenance, linking to a change ticket or runbook.
 </ResponseField>
 
 <ResponseField name="tags" type="string[]">

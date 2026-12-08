@@ -60,7 +60,7 @@ new MaintenanceWindow("weekly-backup", {
 | `pauseAllChecks` | `boolean` | <NotSupported label="Not required" /> | `false` | Pause every check in the account, regardless of `tags` |
 | `silenceAlertsTags` | `string[]` | <NotSupported label="Not required" /> | `[]` | Tags that filter which checks have their alerts silenced |
 | `silenceAllAlerts` | `boolean` | <NotSupported label="Not required" /> | `false` | Silence alerts for every check in the account |
-| `statusPageVisibility` | `object` | <NotSupported label="Not required" /> | - | How the window appears on v3 status pages. Leaving it out hides the window from status pages |
+| `statusPageVisibility` | `object` | <NotSupported label="Not required" /> | Not shown | How the window appears on v3 status pages |
 
 ### `MaintenanceWindow` Options
 
@@ -428,10 +428,6 @@ Each `componentConfigs` entry configures one page, which must also be listed in 
 | `components` | `object[]` | - | Affected components as `{ component, status }`: a `StatusPageV3Component` of this page (or `StatusPageV3Component.fromId()`) and the status it shows during the maintenance, one of `'OPERATIONAL'` \| `'UNDER_MAINTENANCE'` \| `'DEGRADED_PERFORMANCE'` \| `'PARTIAL_OUTAGE'` \| `'MAJOR_OUTAGE'` (default `'UNDER_MAINTENANCE'`). Required unless `affectAllComponents` is `true` |
 
 Only v3 status pages can be linked. A deprecated v2 [`StatusPage`](/constructs/status-page) fails validation; migrate it to v3 first.
-
-<Warning>
-The CLI always sends `statusPageVisibility` on deploy. If you leave it out, the next deploy hides the window from status pages and unlinks it from every page, service and component. A window whose status page visibility was set in the Checkly app is hidden on its first deploy from code, unless you add `statusPageVisibility` to it or import the window again with [`checkly import`](/cli/checkly-import).
-</Warning>
 
 **Use cases**: Announcing planned maintenance to status page visitors, reminding subscribers ahead of maintenance.
 </ResponseField>

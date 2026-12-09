@@ -35,6 +35,10 @@ Invokes a unary gRPC method and asserts on the response. Requires:
 * **Metadata**: Optional key/value pairs sent as gRPC request headers (e.g. `authorization: Bearer {{MY_TOKEN}}`)
 
 <Note>
+To set the `:authority` header that a proxy routes on, see [Override the `:authority` header](#override-the-authority-header).
+</Note>
+
+<Note>
 For a Checkly CLI example that compiles and loads a FlatBuffers schema, see the [`GrpcMonitor` construct documentation](/constructs/grpc-monitor#use-a-flatbuffers-schema).
 </Note>
 
@@ -43,6 +47,20 @@ For a Checkly CLI example that compiles and loads a FlatBuffers schema, see the 
 Calls `grpc.health.v1.Health/Check` using the standard gRPC health-check protocol. Useful for monitoring overall server health without invoking a specific application method.
 
 * **Service** (optional): The name of the service to check. Leave empty to query overall server health.
+
+### Override the `:authority` header
+
+Every gRPC call sends an `:authority` header. Proxies such as Envoy or an ingress controller often use it to select a route. By default, the monitor sends:
+
+* With TLS: the host, for example `grpc.example.com`
+* Without TLS: the host and port, for example `grpc.example.com:8080`. If the host is an IP address, the value is the IP address and port.
+
+If your proxy expects a different value, add a metadata entry with the key `:authority` and the value to send. Use `host`, `host:port`, `[IPv6]` or `[IPv6]:port`, for example `api.internal.example.com:8080`.
+
+* The key is not case-sensitive. The entry sets the authority and is not sent as a separate metadata header.
+* With TLS, the host part of the value is also used for SNI and is the name that the server certificate must match, unless **Skip SSL verification** is on.
+* You can use [environment variables](/platform/variables) in the value. A secret value is masked in the check results.
+* If the value is not valid, the check fails with a request error.
 
 ### Assertions
 

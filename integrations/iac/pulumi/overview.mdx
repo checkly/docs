@@ -259,9 +259,9 @@ Congratulations! Head to the Checkly dashboard to see the newly created checks.
 
 ![Checkly dashboard showing created checks](/images/docs/images/integrations/pulumi/pulumi-created-checks.png)
 
-<Warning>
-Checkly resources should be managed _either_ through Pulumi _or_ the Checkly UI, not both. Modifying Pulumi-managed resources via the UI, and vice-versa, is likely to cause issues.
-</Warning>
+<Note>
+Pulumi owns the resources it declares, entirely. `pulumi up` sets every property of a resource it updates: a property left out of your program goes back to its default, and a change made in the Checkly UI or through the API is overwritten. Run `pulumi up --refresh` to have Pulumi detect such a change and overwrite it in the same run. Make changes to Pulumi-managed resources in your program.
+</Note>
 
 ## Additional resources
 

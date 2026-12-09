@@ -389,9 +389,9 @@ new MaintenanceWindow("database-upgrade", {
   endsAt: new Date("2027-02-15T04:00:00.000Z"),
   statusPageVisibility: {
     enabled: true,
+    notifyBefore: [{ days: 1 }, { hours: 2 }],
     notifyOnStart: true,
     notifyOnEnd: true,
-    reminderMinutesBefore: [1440], // One day before
     statusPages: [statusPage],
     componentConfigs: [{
       statusPage,
@@ -412,9 +412,9 @@ new MaintenanceWindow("database-upgrade", {
 | `services` | `Array<StatusPageService \| StatusPageServiceRef>` | `[]` | Affected status page services, such as those of a page migrated from v2, declared in the project or referenced with `StatusPageService.fromId()` |
 | `affectAllServices` | `boolean` | `false` | Affect every service of the linked pages. Can't be combined with `services` |
 | `showAffectedServices` | `boolean` | `true` | Show which services and components the maintenance affects. When `false`, downtime during the maintenance lowers uptime as usual |
+| `notifyBefore` | `object[]` | `[]` | Email subscribers a reminder this long before the maintenance starts, such as `{ days: 1 }` or `{ hours: 1, minutes: 30 }`: at most 3 different times, each from 1 hour to 7 days |
 | `notifyOnStart` | `boolean` | `false` | Email subscribers when the maintenance starts |
 | `notifyOnEnd` | `boolean` | `false` | Email subscribers when the maintenance ends |
-| `reminderMinutesBefore` | `number[]` | `[]` | Remind subscribers this many minutes before the maintenance starts: at most 3 values from 60 to 10080 (one week) |
 | `autoStart` | `boolean` | `true` | Start the maintenance automatically at its scheduled time |
 | `autoEnd` | `boolean` | `true` | End the maintenance automatically at its scheduled end |
 | `suppressAutoIncidents` | `boolean` | `false` | Don't open automatic incidents for the affected services and components during the maintenance |

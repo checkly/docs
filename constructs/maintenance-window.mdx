@@ -60,6 +60,7 @@ new MaintenanceWindow("weekly-backup", {
 | `pauseAllChecks` | `boolean` | <NotSupported label="Not required" /> | `false` | Pause every check in the account, regardless of `tags` |
 | `silenceAlertsTags` | `string[]` | <NotSupported label="Not required" /> | `[]` | Tags that filter which checks have their alerts silenced |
 | `silenceAllAlerts` | `boolean` | <NotSupported label="Not required" /> | `false` | Silence alerts for every check in the account |
+| `statusPageVisibility` | `object` | <NotSupported label="Not required" /> | Not shown | How the window appears on v3 status pages |
 
 ### `MaintenanceWindow` Options
 
@@ -356,6 +357,79 @@ new MaintenanceWindow("quiet-period", {
 ```
 
 **Use cases**: Account-wide alert silencing while monitoring continues.
+</ResponseField>
+
+<ResponseField name="statusPageVisibility" type="object">
+Shows the maintenance window on [v3 status pages](/constructs/status-page-v3): the linked pages, the affected services and components, and the subscriber notifications. See [Status page maintenance](/communicate/status-pages/maintenance-windows) for what visitors see.
+
+<Note>
+Showing maintenance windows on a status page is available on Communicate Team and Enterprise plans. [View pricing](https://checklyhq.com/pricing).
+</Note>
+
+**Usage:**
+
+```ts
+import { MaintenanceWindow, StatusPageV3, StatusPageV3Component } from "checkly/constructs"
+
+const statusPage = new StatusPageV3("company-status", {
+  name: "Company Status",
+  url: "company-status",
+})
+
+const api = new StatusPageV3Component("api-component", {
+  statusPage,
+  name: "API",
+  displayOrder: 0,
+})
+
+new MaintenanceWindow("database-upgrade", {
+  name: "Database Upgrade",
+  tags: ["database"],
+  startsAt: new Date("2027-02-15T02:00:00.000Z"),
+  endsAt: new Date("2027-02-15T04:00:00.000Z"),
+  statusPageVisibility: {
+    enabled: true,
+    notifyBefore: [{ days: 1 }, { hours: 2 }],
+    notifyOnStart: true,
+    notifyOnEnd: true,
+    statusPages: [statusPage],
+    componentConfigs: [{
+      statusPage,
+      components: [{ component: api, status: "DEGRADED_PERFORMANCE" }],
+    }],
+  },
+})
+```
+
+**Parameters:**
+
+| Parameter | Type | Default | Description |
+|-----------|------|---------|-------------|
+| `enabled` | `boolean` | `false` | Show the window on its linked status pages. Apart from the linked pages, services and components, the settings below only take effect when this is `true` |
+| `severity` | `string` | - | Severity shown on the status pages: `'MINOR'` \| `'MEDIUM'` \| `'MAJOR'` \| `'CRITICAL'` |
+| `statusPages` | `Array<StatusPageV3 \| StatusPageV3Ref>` | `[]` | Status pages the window is linked to, declared in the project or referenced with `StatusPageV3.fromId()`. Each linked page needs an entry in `componentConfigs`, or `services` or `affectAllServices` if the page has services |
+| `componentConfigs` | `object[]` | `[]` | Affected components of each linked page. See below |
+| `services` | `Array<StatusPageService \| StatusPageServiceRef>` | `[]` | Affected status page services, such as those of a page migrated from v2, declared in the project or referenced with `StatusPageService.fromId()` |
+| `affectAllServices` | `boolean` | `false` | Affect every service of the linked pages that have services, such as pages migrated from v2. For a page with components, use `componentConfigs`. Can't be combined with `services` |
+| `showAffectedServices` | `boolean` | `true` | Show which services and components the maintenance affects. When `false`, downtime during the maintenance lowers uptime as usual |
+| `notifyBefore` | `object[]` | `[]` | Email subscribers a reminder this long before the maintenance starts, such as `{ days: 1 }` or `{ hours: 1, minutes: 30 }`: at most 3 different times, each from 1 hour to 7 days |
+| `notifyOnStart` | `boolean` | `false` | Email subscribers when the maintenance starts |
+| `notifyOnEnd` | `boolean` | `false` | Email subscribers when the maintenance ends |
+| `autoStart` | `boolean` | `true` | Start the maintenance automatically at its scheduled time |
+| `autoEnd` | `boolean` | `true` | End the maintenance automatically at its scheduled end |
+| `suppressAutoIncidents` | `boolean` | `false` | Don't open automatic incidents for the affected services and components during the maintenance |
+
+Each `componentConfigs` entry configures one page, which must also be listed in `statusPages`:
+
+| Parameter | Type | Default | Description |
+|-----------|------|---------|-------------|
+| `statusPage` | `StatusPageV3 \| StatusPageV3Ref` | - | The status page. At most one entry per page |
+| `affectAllComponents` | `boolean` | `false` | Affect every component of the page, including components added later. Can't be combined with `components` |
+| `components` | `object[]` | - | Affected components as `{ component, status }`: a `StatusPageV3Component` of this page (or `StatusPageV3Component.fromId()`) and the status it shows during the maintenance, one of `'OPERATIONAL'` \| `'UNDER_MAINTENANCE'` \| `'DEGRADED_PERFORMANCE'` \| `'PARTIAL_OUTAGE'` \| `'MAJOR_OUTAGE'` (default `'UNDER_MAINTENANCE'`). Required unless `affectAllComponents` is `true` |
+
+Only v3 status pages can be linked. A deprecated v2 [`StatusPage`](/constructs/status-page) fails validation; migrate it to v3 first.
+
+**Use cases**: Announcing planned maintenance to status page visitors, reminding subscribers ahead of maintenance.
 </ResponseField>
 
 ## Examples

@@ -45,7 +45,7 @@ Checkly sends one root span per check run, with no child spans. These check type
 | Multistep check | Yes, unless the check [sets its own `extraHTTPHeaders`](/resolve/traces/overview#add-trace-headers-to-custom-http-headers) | Yes |
 | Playwright Check Suite | Yes | Yes |
 
-The span is named after the check and has kind `CLIENT`. Its OpenTelemetry status is `ERROR` when the check fails, and `OK` when the check passes or is degraded. The check's verdict is in `checkly.check.status`.
+The span is named after the check and has kind `CLIENT`. Its OpenTelemetry status is `ERROR` when the check fails, and `OK` when the check passes or is degraded. Private location agents up to 8.17.0 send `OK` for failed Browser check, Multistep check and Playwright Check Suite runs. The check's verdict is in `checkly.check.status`.
 
 ### Span attributes
 
@@ -58,7 +58,7 @@ The span is named after the check and has kind `CLIENT`. Its OpenTelemetry statu
 | `checkly.check.type` | string | The check type | Always |
 | `checkly.check.runtime` | string | `2026.04` | Always, except on Playwright Check Suite runs |
 | `checkly.check.session.id` | string | `b2c4e6f8-3a5d-4b7e-9c1f-2d4a6b8c0e13` | Scheduled runs. Empty or absent on `checkly test` and `checkly trigger` runs |
-| `checkly.check.location` | string | Region code of the run, for example `eu-west-1`. The slug of the location for a run on a private location | Always |
+| `checkly.check.location` | string | Region code of the run, for example `eu-west-1`. The slug of the location for a run on a private location, with Checkly Agent 8.18.0 or later | Always |
 | `checkly.check.tags` | string array | `["production", "checkout"]` | The check has at least one tag |
 | `checkly.check.status` | string | `PASSED`, `FAILED` or `DEGRADED` | Always |
 

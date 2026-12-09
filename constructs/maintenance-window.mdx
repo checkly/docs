@@ -407,10 +407,10 @@ new MaintenanceWindow("database-upgrade", {
 |-----------|------|---------|-------------|
 | `enabled` | `boolean` | `false` | Show the window on its linked status pages. Apart from the linked pages, services and components, the settings below only take effect when this is `true` |
 | `severity` | `string` | - | Severity shown on the status pages: `'MINOR'` \| `'MEDIUM'` \| `'MAJOR'` \| `'CRITICAL'` |
-| `statusPages` | `Array<StatusPageV3 \| StatusPageV3Ref>` | `[]` | Status pages the window is linked to, declared in the project or referenced with `StatusPageV3.fromId()`. Each linked page needs `services`, `affectAllServices` or an entry in `componentConfigs` |
+| `statusPages` | `Array<StatusPageV3 \| StatusPageV3Ref>` | `[]` | Status pages the window is linked to, declared in the project or referenced with `StatusPageV3.fromId()`. Each linked page needs an entry in `componentConfigs`, or `services` or `affectAllServices` if the page has services |
 | `componentConfigs` | `object[]` | `[]` | Affected components of each linked page. See below |
 | `services` | `Array<StatusPageService \| StatusPageServiceRef>` | `[]` | Affected status page services, such as those of a page migrated from v2, declared in the project or referenced with `StatusPageService.fromId()` |
-| `affectAllServices` | `boolean` | `false` | Affect every service of the linked pages. Can't be combined with `services` |
+| `affectAllServices` | `boolean` | `false` | Affect every service of the linked pages that have services, such as pages migrated from v2. For a page with components, use `componentConfigs`. Can't be combined with `services` |
 | `showAffectedServices` | `boolean` | `true` | Show which services and components the maintenance affects. When `false`, downtime during the maintenance lowers uptime as usual |
 | `notifyBefore` | `object[]` | `[]` | Email subscribers a reminder this long before the maintenance starts, such as `{ days: 1 }` or `{ hours: 1, minutes: 30 }`: at most 3 different times, each from 1 hour to 7 days |
 | `notifyOnStart` | `boolean` | `false` | Email subscribers when the maintenance starts |

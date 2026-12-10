@@ -27,7 +27,7 @@ To check a channel, select **Test alert channel** > **Send a test Errors notific
 |---|---|
 | **New error group** | The first error of an error group Checkly has not seen before. |
 | **Regression** | A resolved error group receives errors again. |
-| **Resolved** | An error group is resolved, ignored or merged into another one. Sent only to channels that got a notification for that error group and are set to get the resolved event. |
+| **Resolved** | An error group is resolved, ignored or merged into another one. Sent only to channels that are set to get the resolved event and were notified about the error group since it was last resolved. |
 | **Hourly summary** | A project or the account reached its [hourly limit](#hourly-limits). |
 
 Each alert channel chooses which of these it gets, in its **Notification events** section: **a new error group appears**, **an error group regresses**, and **an error group is resolved, ignored or merged**.
@@ -51,7 +51,7 @@ To stop a project's notifications for a while, turn on **Mute notifications**. C
 
 ## Hourly limits
 
-Checkly sends at most 10 notifications per project and 50 per account in each clock hour. After that, each project gets one summary at the end of the hour that counts its new and regressed error groups that were held back. Regressions held back by the regression throttle are not counted. Channels that get "resolved" still get every regression, even over the limits, so they learn that the error group is back.
+Checkly sends at most 10 notifications per project and 50 per account in each clock hour. After that, each project gets one summary at the end of the hour that counts its new and regressed error groups that were held back, and those processed too late to send. Regressions held back by the regression throttle are not counted. Channels that get "resolved" still get every regression, even over the limits, so they learn that the error group is back.
 
 ## Webhook body
 

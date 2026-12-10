@@ -7,6 +7,7 @@ mode: "wide"
 ---
 
 import CheckIntent from '/snippets/check-intent.mdx';
+import { Supported, NotSupported } from '/snippets/support-icons.jsx';
 
 <Tip>
 Learn more about Multistep checks in [the Multistep checks overview](/detect/synthetic-monitoring/multistep-checks/overview).
@@ -72,33 +73,33 @@ new MultiStepCheck("complex-multistep-check", {
 <Tab title="Multistep check">
 
 | Parameter | Type | Required | Default | Description |
-|-----------|------|----------|---------|-------------|
-| `code` | `object` | ✅ | - | The Playwright test code |
+|-----------|------|:--------:|---------|-------------|
+| `code` | `object` | <Supported label="Required" /> | - | The Playwright test code |
 
 </Tab>
 <Tab title="General Check">
 
 | Property | Type | Required | Default | Description |
-|----------|------|----------|---------|-------------|
-| `name` | `string` | ✅ | - | Friendly name for your check |
-| `description` | `string` | ❌ | `null` | A description of the check. Supports markdown. Max 500 characters |
-| `intent` | `CheckIntent` | ❌ | - | Structured guidance for root cause analysis and check repair. See [General Check Options](#general-check-options). |
-| `aiAutoRepairEnabled` | `boolean \| null` | ❌ | - | Enable or disable automatic repair, or inherit the account setting. Requires CLI 9.4.0 or later. See [General Check Options](#general-check-options). |
-| `activated` | `boolean` | ❌ | `true` | Whether the check is enabled |
-| `alertChannels` | `AlertChannel[]` | ❌ | `[]` | Array of AlertChannel objects for notifications |
-| `alertEscalationPolicy` | `AlertEscalationPolicy` | ❌ | - | Advanced alert settings |
-| `environmentVariables` | `object[]` | ❌ | `[]` | Check-level environment variables |
-| `frequency` | `Frequency` | ❌ | - | How often to run your check |
-| `group` | `CheckGroup` | ❌ | - | The CheckGroup this check belongs to |
-| `locations` | `string[]` | ❌ | `[]` | Array of public location codes |
-| `muted` | `boolean` | ❌ | `false` | Whether alert notifications are muted |
-| `runtimeId` | `string` | ❌ | - | The ID of the runtime to use (2023.09 or later required) |
-| `privateLocations` | `string[]` | ❌ | `[]` | Array of private location slugs |
-| `retryStrategy` | `RetryStrategy` | ❌ | [`singleRetry()`](/constructs/retry-strategy#default-retry-strategy) | Strategy for configuring retries |
-| `runParallel` | `boolean` | ❌ | `false` | Run checks in parallel or round-robin |
-| `tags` | `string[]` | ❌ | `[]` | Array of tags to organize checks |
-| `testOnly` | `boolean` | ❌ | `false` | Only run with test, not during deploy |
-| `triggerIncident` | `IncidentTrigger` | ❌ | - | Create and resolve an incident based on the check's alert configuration |
+|----------|------|:--------:|---------|-------------|
+| `name` | `string` | <Supported label="Required" /> | - | Friendly name for your check |
+| `description` | `string` | <NotSupported label="Not required" /> | `null` | A description of the check. Supports markdown. Max 500 characters |
+| `intent` | `CheckIntent` | <NotSupported label="Not required" /> | - | Structured guidance for root cause analysis and check repair. See [General Check Options](#general-check-options). |
+| `aiAutoRepairEnabled` | `boolean \| null` | <NotSupported label="Not required" /> | - | Enable or disable automatic repair, or inherit the account setting. Requires CLI 9.4.0 or later. See [General Check Options](#general-check-options). |
+| `activated` | `boolean` | <NotSupported label="Not required" /> | `true` | Whether the check is enabled |
+| `alertChannels` | `AlertChannel[]` | <NotSupported label="Not required" /> | `[]` | Array of AlertChannel objects for notifications |
+| `alertEscalationPolicy` | `AlertEscalationPolicy` | <NotSupported label="Not required" /> | - | Advanced alert settings |
+| `environmentVariables` | `object[]` | <NotSupported label="Not required" /> | `[]` | Check-level environment variables |
+| `frequency` | `Frequency` | <NotSupported label="Not required" /> | - | How often to run your check |
+| `group` | `CheckGroup` | <NotSupported label="Not required" /> | - | The CheckGroup this check belongs to |
+| `locations` | `string[]` | <NotSupported label="Not required" /> | `[]` | Array of public location codes |
+| `muted` | `boolean` | <NotSupported label="Not required" /> | `false` | Whether alert notifications are muted |
+| `runtimeId` | `string` | <NotSupported label="Not required" /> | - | The ID of the runtime to use (2023.09 or later required) |
+| `privateLocations` | `string[]` | <NotSupported label="Not required" /> | `[]` | Array of private location slugs |
+| `retryStrategy` | `RetryStrategy` | <NotSupported label="Not required" /> | [`singleRetry()`](/constructs/retry-strategy#default-retry-strategy) | Strategy for configuring retries |
+| `runParallel` | `boolean` | <NotSupported label="Not required" /> | `false` | Run checks in parallel or round-robin |
+| `tags` | `string[]` | <NotSupported label="Not required" /> | `[]` | Array of tags to organize checks |
+| `testOnly` | `boolean` | <NotSupported label="Not required" /> | `false` | Only run with test, not during deploy |
+| `triggerIncident` (deprecated) | `IncidentTrigger` | <NotSupported label="Not required" /> | - | Works only with v2 status pages; use [`StatusPageV3AutomationRule`](/constructs/status-page-v3-automation-rule) on v3 pages. See [`IncidentTrigger`](/constructs/incident-trigger) |
 
 </Tab>
 </Tabs>
@@ -131,9 +132,9 @@ code: {
 **Parameters:**
 
 | Parameter | Type | Required | Description |
-|-----------|------|----------|-------------|
-| `entrypoint` | `string` | ❌ | Path to a `.spec.js` or `.spec.ts` file containing the Playwright test |
-| `content` | `string` | ❌ | Inline JavaScript/TypeScript code as a string |
+|-----------|------|:--------:|-------------|
+| `entrypoint` | `string` | <NotSupported label="Not required" /> | Path to a `.spec.js` or `.spec.ts` file containing the Playwright test |
+| `content` | `string` | <NotSupported label="Not required" /> | Inline JavaScript/TypeScript code as a string |
 
 <Info>
 You must provide either `entrypoint` or `content`, but not both.

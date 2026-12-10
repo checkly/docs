@@ -67,6 +67,11 @@
 - Use CodeGroups and Dropdowns for code examples that show the same example in different languages
 - Use Note/Tip/Warning callouts appropriately
 
+## Resources managed as code
+- The Checkly CLI, Terraform and Pulumi own every resource they declare, entirely. A deploy or apply sets every property of the resource: a property the code leaves out goes back to its default, and a change made in the Checkly app or through the API is overwritten. This is the intended behaviour of managing resources as code, not a caveat.
+- Don't add warnings, notes or table text saying that a deploy overwrites changes made in the app, that the CLI "always sends" a property, or that removing a property resets it. Don't ask for them in reviews either. The behaviour is described once: in `cli/checkly-deploy.mdx` and the Terraform and Pulumi overviews (`integrations/iac/terraform/overview.mdx`, `integrations/iac/pulumi/overview.mdx`).
+- Document real constraints instead: a value the API refuses, or a deploy that fails in some state (for example, changing a maintenance window's time zone during an active maintenance).
+
 ## Code snippet typecheck
 CI typechecks Checkly CLI snippets in `.mdx` files against the latest `checkly` release. Run it locally with `npm run check:snippets`.
 

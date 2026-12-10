@@ -7,6 +7,7 @@ mode: "wide"
 ---
 
 import CheckIntent from '/snippets/check-intent.mdx';
+import { Supported, NotSupported } from '/snippets/support-icons.jsx';
 
 <Tip>
 Learn more about API checks in [the API checks overview](/detect/synthetic-monitoring/api-checks/overview).
@@ -82,37 +83,37 @@ The API check configuration consists of specific API check options and inherited
 <Tab title="API check">
 
 | Parameter | Type | Required | Default | Description |
-|-----------|------|----------|---------|-------------|
-| `request` | `object` | ✅ | - | HTTP request configuration object |
-| `degradedResponseTime` | `number` | ❌ | `5000` | Response time threshold in milliseconds for degraded status |
-| `maxResponseTime` | `number` | ❌ | `20000` | Maximum response time in milliseconds before marking as failed |
-| `shouldFail` | `boolean` | ❌ | `false` | Whether a failure should count as a pass (status 400+ reported as passed) |
-| `setupScript` | `object` | ❌ | - | Script to run before the API check execution |
-| `tearDownScript` | `object` | ❌ | - | Script to run after the API check execution |
+|-----------|------|:--------:|---------|-------------|
+| `request` | `object` | <Supported label="Required" /> | - | HTTP request configuration object |
+| `degradedResponseTime` | `number` | <NotSupported label="Not required" /> | `5000` | Response time threshold in milliseconds for degraded status |
+| `maxResponseTime` | `number` | <NotSupported label="Not required" /> | `20000` | Maximum response time in milliseconds before marking as failed |
+| `shouldFail` | `boolean` | <NotSupported label="Not required" /> | `false` | Whether a failure should count as a pass (status 400+ reported as passed) |
+| `setupScript` | `object` | <NotSupported label="Not required" /> | - | Script to run before the API check execution |
+| `tearDownScript` | `object` | <NotSupported label="Not required" /> | - | Script to run after the API check execution |
 
 </Tab>
 <Tab title="General Check">
 
 | Property | Type | Required | Default | Description |
-|----------|------|----------|---------|-------------|
-| `name` | `string` | ✅ | - | Friendly name for your check |
-| `description` | `string` | ❌ | `null` | A description of the check. Supports markdown. Max 500 characters |
-| `intent` | `CheckIntent` | ❌ | - | Structured guidance for root cause analysis and check repair. See [General Check Options](#general-check-options). |
-| `activated` | `boolean` | ❌ | `true` | Whether the check is enabled |
-| `alertChannels` | `AlertChannel[]` | ❌ | `[]` | Array of AlertChannel objects for notifications |
-| `alertEscalationPolicy` | `AlertEscalationPolicy` | ❌ | - | Advanced alert settings |
-| `environmentVariables` | `object[]` | ❌ | `[]` | Check-level environment variables |
-| `frequency` | `Frequency` | ❌ | - | How often to run your check |
-| `group` | `CheckGroup` | ❌ | - | The CheckGroup this check belongs to |
-| `locations` | `string[]` | ❌ | `[]` | Array of public location codes |
-| `muted` | `boolean` | ❌ | `false` | Whether alert notifications are muted |
-| `privateLocations` | `string[]` | ❌ | `[]` | Array of private location slugs |
-| `retryStrategy` | `RetryStrategy` | ❌ | [`singleRetry()`](/constructs/retry-strategy#default-retry-strategy) | Strategy for configuring retries |
-| `runtimeId` | `string` | ❌ | - | The ID of the runtime to use |
-| `runParallel` | `boolean` | ❌ | `false` | Run checks in parallel or round-robin |
-| `tags` | `string[]` | ❌ | `[]` | Array of tags to organize checks |
-| `testOnly` | `boolean` | ❌ | `false` | Only run with test, not during deploy |
-| `triggerIncident` | `IncidentTrigger` | ❌ | - | Create and resolve an incident based on the check's alert configuration |
+|----------|------|:--------:|---------|-------------|
+| `name` | `string` | <Supported label="Required" /> | - | Friendly name for your check |
+| `description` | `string` | <NotSupported label="Not required" /> | `null` | A description of the check. Supports markdown. Max 500 characters |
+| `intent` | `CheckIntent` | <NotSupported label="Not required" /> | - | Structured guidance for root cause analysis and check repair. See [General Check Options](#general-check-options). |
+| `activated` | `boolean` | <NotSupported label="Not required" /> | `true` | Whether the check is enabled |
+| `alertChannels` | `AlertChannel[]` | <NotSupported label="Not required" /> | `[]` | Array of AlertChannel objects for notifications |
+| `alertEscalationPolicy` | `AlertEscalationPolicy` | <NotSupported label="Not required" /> | - | Advanced alert settings |
+| `environmentVariables` | `object[]` | <NotSupported label="Not required" /> | `[]` | Check-level environment variables |
+| `frequency` | `Frequency` | <NotSupported label="Not required" /> | - | How often to run your check |
+| `group` | `CheckGroup` | <NotSupported label="Not required" /> | - | The CheckGroup this check belongs to |
+| `locations` | `string[]` | <NotSupported label="Not required" /> | `[]` | Array of public location codes |
+| `muted` | `boolean` | <NotSupported label="Not required" /> | `false` | Whether alert notifications are muted |
+| `privateLocations` | `string[]` | <NotSupported label="Not required" /> | `[]` | Array of private location slugs |
+| `retryStrategy` | `RetryStrategy` | <NotSupported label="Not required" /> | [`singleRetry()`](/constructs/retry-strategy#default-retry-strategy) | Strategy for configuring retries |
+| `runtimeId` | `string` | <NotSupported label="Not required" /> | - | The ID of the runtime to use |
+| `runParallel` | `boolean` | <NotSupported label="Not required" /> | `false` | Run checks in parallel or round-robin |
+| `tags` | `string[]` | <NotSupported label="Not required" /> | `[]` | Array of tags to organize checks |
+| `testOnly` | `boolean` | <NotSupported label="Not required" /> | `false` | Only run with test, not during deploy |
+| `triggerIncident` (deprecated) | `IncidentTrigger` | <NotSupported label="Not required" /> | - | Works only with v2 status pages; use [`StatusPageV3AutomationRule`](/constructs/status-page-v3-automation-rule) on v3 pages. See [`IncidentTrigger`](/constructs/incident-trigger) |
 
 </Tab>
 </Tabs>
@@ -135,17 +136,17 @@ request: {
 **Parameters:**
 
 | Parameter | Type | Required | Default | Description |
-|-----------|------|----------|---------|-------------|
-| `method` | `string` | ✅ | - | HTTP method: `GET` \| `POST` \| `PUT` \| `PATCH` \| `HEAD` \| `DELETE` \| `OPTIONS` |
-| `url` | `string` | ✅ | - | The target URL for the HTTP request |
-| `assertions` | `array` | ❌ | `[]` | Response assertions using `AssertionBuilder` |
-| `basicAuth` | `object` | ❌ | - | Basic auth credentials: `{ username, password }` |
-| `body` | `string` | ❌ | - | HTTP request body content |
-| `bodyType` | `string` | ❌ | `NONE` | Body type: `JSON` \| `FORM` \| `RAW` \| `GRAPHQL` \| `NONE` |
-| `followRedirects` | `boolean` | ❌ | `true` | Whether to automatically follow 30x redirects |
-| `headers` | `array` | ❌ | `[]` | Array of `{ key, value }` objects for HTTP headers |
-| `skipSSL` | `boolean` | ❌ | `false` | Whether to skip SSL certificate validation |
-| `queryParameters` | `array` | ❌ | `[]` | Array of `{ key, value }` objects for query parameters |
+|-----------|------|:--------:|---------|-------------|
+| `method` | `string` | <Supported label="Required" /> | - | HTTP method: `GET` \| `POST` \| `PUT` \| `PATCH` \| `HEAD` \| `DELETE` \| `OPTIONS` |
+| `url` | `string` | <Supported label="Required" /> | - | The target URL for the HTTP request |
+| `assertions` | `array` | <NotSupported label="Not required" /> | `[]` | Response assertions using `AssertionBuilder` |
+| `basicAuth` | `object` | <NotSupported label="Not required" /> | - | Basic auth credentials: `{ username, password }` |
+| `body` | `string` | <NotSupported label="Not required" /> | - | HTTP request body content |
+| `bodyType` | `string` | <NotSupported label="Not required" /> | `NONE` | Body type: `JSON` \| `FORM` \| `RAW` \| `GRAPHQL` \| `NONE` |
+| `followRedirects` | `boolean` | <NotSupported label="Not required" /> | `true` | Whether to automatically follow 30x redirects |
+| `headers` | `array` | <NotSupported label="Not required" /> | `[]` | Array of `{ key, value }` objects for HTTP headers |
+| `skipSSL` | `boolean` | <NotSupported label="Not required" /> | `false` | Whether to skip SSL certificate validation |
+| `queryParameters` | `array` | <NotSupported label="Not required" /> | `[]` | Array of `{ key, value }` objects for query parameters |
 
 **Examples:**
 
@@ -371,9 +372,9 @@ new ApiCheck('inline-setup', {
 **Parameters:**
 
 | Parameter | Type | Required | Description |
-|-----------|------|----------|-------------|
-| `entrypoint` | `string` | ❌ | Path to a `.js` or `.ts` file containing the setup script |
-| `content` | `string` | ❌ | Inline JavaScript/TypeScript code as a string |
+|-----------|------|:--------:|-------------|
+| `entrypoint` | `string` | <NotSupported label="Not required" /> | Path to a `.js` or `.ts` file containing the setup script |
+| `content` | `string` | <NotSupported label="Not required" /> | Inline JavaScript/TypeScript code as a string |
 
 <Info>
 You must provide either `entrypoint` or `content`, but not both.
@@ -429,9 +430,9 @@ new ApiCheck("inline-teardown", {
 **Parameters:**
 
 | Parameter | Type | Required | Description |
-|-----------|------|----------|-------------|
-| `entrypoint` | `string` | ❌ | Path to a `.js` or `.ts` file containing the teardown script |
-| `content` | `string` | ❌ | Inline JavaScript/TypeScript code as a string |
+|-----------|------|:--------:|-------------|
+| `entrypoint` | `string` | <NotSupported label="Not required" /> | Path to a `.js` or `.ts` file containing the teardown script |
+| `content` | `string` | <NotSupported label="Not required" /> | Inline JavaScript/TypeScript code as a string |
 
 <Info>
 You must provide either `entrypoint` or `content`, but not both.

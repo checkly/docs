@@ -6,6 +6,8 @@ canonical: 'https://www.checklyhq.com/docs/constructs/check-group-v2/'
 mode: "wide"
 ---
 
+import { Supported, NotSupported } from '/snippets/support-icons.jsx';
+
 <Tip>
 Learn more about check groups in [the Groups overview](/platform/groups).
 </Tip>
@@ -80,26 +82,26 @@ new ApiCheck("api-check-1", {
 ## Configuration
 
 | Parameter | Type | Required | Default | Description |
-|-----------|------|----------|---------|-------------|
-| `name` | `string` | ✅ | - | Friendly name for your check group |
-| `activated` | `boolean` | ❌ | `true` | Whether checks in the group are running |
-| `apiCheckDefaults` | `object` | ❌ | - | Default settings for API checks in the group |
-| `alertEscalationPolicy` | `AlertEscalationPolicy` | ❌ | - | Advanced alert escalation settings |
-| `alertChannels` | `AlertChannel[]` | ❌ | `[]` | Alert channels for all checks in the group |
-| `environmentVariables` | `object[]` | ❌ | `[]` | Group-level environment variables |
-| `concurrency` | `number` | ❌ | `3` | Number of concurrent Checks to run when a group is triggered |
-| `frequency` | `Frequency` | ❌ | - | How often to run checks within the group |
-| `localSetupScript` (deprecated) | `string` | ❌ | - | Code to run before each check/monitor in this group |
-| `localTearDownScript` (deprecated) | `string` | ❌ | - | Code to run after each check/monitor in this group |
-| `locations` | `string[]` | ❌ | - | Public locations for all checks in the group |
-| `muted` | `boolean` | ❌ | `false` | Whether alert notifications are muted |
-| `privateLocations` | `string[]` | ❌ | - | Private location slugs |
-| `retryStrategy` | `RetryStrategy` | ❌ | - | Strategy for configured retries. Without one, each check uses its own. |
-| `runtimeId` | `string` | ❌ | - | Runtime ID for all checks in the group |
-| `runParallel` | `boolean` | ❌ | - | Whether to run checks in parallel across locations |
-| `tags` | `string[]` | ❌ | `[]` | Tags to organize all checks in the group |
-| `browserChecks` | `object` | ❌ | - | Settings for Browser checks in the group |
-| `multiStepChecks` | `object` | ❌ | - | Settings for Multistep checks in the group |
+|-----------|------|:--------:|---------|-------------|
+| `name` | `string` | <Supported label="Required" /> | - | Friendly name for your check group |
+| `activated` | `boolean` | <NotSupported label="Not required" /> | `true` | Whether checks in the group are running |
+| `apiCheckDefaults` | `object` | <NotSupported label="Not required" /> | - | Default settings for API checks in the group |
+| `alertEscalationPolicy` | `AlertEscalationPolicy` | <NotSupported label="Not required" /> | - | Advanced alert escalation settings |
+| `alertChannels` | `AlertChannel[]` | <NotSupported label="Not required" /> | `[]` | Alert channels for all checks in the group |
+| `environmentVariables` | `object[]` | <NotSupported label="Not required" /> | `[]` | Group-level environment variables |
+| `concurrency` | `number` | <NotSupported label="Not required" /> | `3` | Number of concurrent Checks to run when a group is triggered |
+| `frequency` | `Frequency` | <NotSupported label="Not required" /> | - | How often to run checks within the group |
+| `localSetupScript` (deprecated) | `string` | <NotSupported label="Not required" /> | - | Code to run before each check/monitor in this group |
+| `localTearDownScript` (deprecated) | `string` | <NotSupported label="Not required" /> | - | Code to run after each check/monitor in this group |
+| `locations` | `string[]` | <NotSupported label="Not required" /> | - | Public locations for all checks in the group |
+| `muted` | `boolean` | <NotSupported label="Not required" /> | `false` | Whether alert notifications are muted |
+| `privateLocations` | `string[]` | <NotSupported label="Not required" /> | - | Private location slugs |
+| `retryStrategy` | `RetryStrategy` | <NotSupported label="Not required" /> | - | Strategy for configured retries. Without one, each check uses its own. |
+| `runtimeId` | `string` | <NotSupported label="Not required" /> | - | Runtime ID for all checks in the group |
+| `runParallel` | `boolean` | <NotSupported label="Not required" /> | - | Whether to run checks in parallel across locations |
+| `tags` | `string[]` | <NotSupported label="Not required" /> | `[]` | Tags to organize all checks in the group |
+| `browserChecks` | `object` | <NotSupported label="Not required" /> | - | Settings for Browser checks in the group |
+| `multiStepChecks` | `object` | <NotSupported label="Not required" /> | - | Settings for Multistep checks in the group |
 
 <Warning>
   If you want the group's alert settings to override check-level alert settings, you must set the [`alertEscalationPolicy`](/constructs/check-group-v2#param-alert-escalation-policy). Otherwise, the alert settings of individual checks will be used, even if `alertChannels` is defined in your group.

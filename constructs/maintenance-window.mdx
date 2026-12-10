@@ -6,6 +6,8 @@ canonical: 'https://www.checklyhq.com/docs/constructs/maintenance-window/'
 mode: "wide"
 ---
 
+import { Supported, NotSupported } from '/snippets/support-icons.jsx';
+
 <Tip>
 Learn more about maintenance windows in [the maintenance windows documentation](/communicate/maintenance-windows/overview).
 </Tip>
@@ -44,19 +46,21 @@ new MaintenanceWindow("weekly-backup", {
 ## Configuration
 
 | Parameter | Type | Required | Default | Description |
-|-----------|------|----------|---------|-------------|
-| `name` | `string` | ✅ | - | Name of the maintenance window |
-| `startsAt` | `Date` | ✅ | - | Start date and time (ISO 8601 timestamp) |
-| `endsAt` | `Date` | ✅ | - | End date and time (ISO 8601 timestamp) |
-| `tags` | `string[]` | ❌ | `[]` | Tags that filter which checks are paused |
-| `repeatInterval` | `number` | ❌ | - | Repeat interval from the first occurrence |
-| `repeatUnit` | `string` | ❌ | - | Repeat strategy: `'DAY'` \| `'WEEK'` \| `'MONTH'` |
-| `repeatCron` | `string` | ❌ | - | Five-field cron expression that sets when the window repeats. Can't be combined with `repeatInterval` and `repeatUnit`. Requires CLI 10.6.0 or later. |
-| `repeatEndsAt` | `Date` | ❌ | - | When to stop repeating (ISO 8601 timestamp) |
-| `timezone` | `string` | ❌ | UTC | IANA time zone used to schedule recurring occurrences |
-| `pauseAllChecks` | `boolean` | ❌ | `false` | Pause every check in the account, regardless of `tags` |
-| `silenceAlertsTags` | `string[]` | ❌ | `[]` | Tags that filter which checks have their alerts silenced |
-| `silenceAllAlerts` | `boolean` | ❌ | `false` | Silence alerts for every check in the account |
+|-----------|------|:--------:|---------|-------------|
+| `name` | `string` | <Supported label="Required" /> | - | Name of the maintenance window |
+| `description` | `string` | <NotSupported label="Not required" /> | - | Description of the maintenance window, up to 2000 characters |
+| `startsAt` | `Date` | <Supported label="Required" /> | - | Start date and time (ISO 8601 timestamp) |
+| `endsAt` | `Date` | <Supported label="Required" /> | - | End date and time (ISO 8601 timestamp) |
+| `tags` | `string[]` | <NotSupported label="Not required" /> | `[]` | Tags that filter which checks are paused |
+| `repeatInterval` | `number` | <NotSupported label="Not required" /> | - | Repeat interval from the first occurrence |
+| `repeatUnit` | `string` | <NotSupported label="Not required" /> | - | Repeat strategy: `'DAY'` \| `'WEEK'` \| `'MONTH'` |
+| `repeatCron` | `string` | <NotSupported label="Not required" /> | - | Five-field cron expression that sets when the window repeats. Can't be combined with `repeatInterval` and `repeatUnit`. Requires CLI 10.6.0 or later. |
+| `repeatEndsAt` | `Date` | <NotSupported label="Not required" /> | - | When to stop repeating (ISO 8601 timestamp) |
+| `timezone` | `string` | <NotSupported label="Not required" /> | UTC | IANA time zone used to schedule recurring occurrences |
+| `pauseAllChecks` | `boolean` | <NotSupported label="Not required" /> | `false` | Pause every check in the account, regardless of `tags` |
+| `silenceAlertsTags` | `string[]` | <NotSupported label="Not required" /> | `[]` | Tags that filter which checks have their alerts silenced |
+| `silenceAllAlerts` | `boolean` | <NotSupported label="Not required" /> | `false` | Silence alerts for every check in the account |
+| `statusPageVisibility` | `object` | <NotSupported label="Not required" /> | Not shown | How the window appears on v3 status pages |
 
 ### `MaintenanceWindow` Options
 
@@ -74,6 +78,23 @@ new MaintenanceWindow("my-maintenance", {
 ```
 
 **Use cases**: Window identification, dashboard display, maintenance tracking.
+</ResponseField>
+
+<ResponseField name="description" type="string">
+A description of the maintenance window, up to 2000 characters. It appears below the name in the maintenance window editor.
+
+**Usage:**
+
+{/* typecheck-wrap: MaintenanceWindow */}
+```ts highlight={3}
+new MaintenanceWindow("my-maintenance", {
+  name: "Database Maintenance",
+  description: "Upgrading the primary database to a new major version.",
+  /* More options... */
+})
+```
+
+**Use cases**: Explaining the reason for the maintenance, linking to a change ticket or runbook.
 </ResponseField>
 
 <ResponseField name="tags" type="string[]">
@@ -238,10 +259,6 @@ new MaintenanceWindow("weeknight-deploys", {
 })
 ```
 
-<Warning>
-The CLI always sends `repeatCron` on deploy. If you remove `repeatCron` from your code, or a cron schedule was set for the window in the Checkly UI, the next deploy turns the cron schedule off.
-</Warning>
-
 **Use cases**: Maintenance on a set weekday of the month, weekday-only maintenance, schedules that intervals can't express.
 </ResponseField>
 
@@ -284,9 +301,9 @@ new MaintenanceWindow("nightly-maintenance", {
 })
 ```
 
-<Warning>
-The CLI always sends the time zone on deploy. If you remove `timezone` from your code, or a time zone was set for the window in the Checkly UI, the next deploy resets the window to UTC. A time zone can't be changed while a maintenance is active, so a deploy that changes it during an active maintenance fails until the maintenance ends.
-</Warning>
+<Note>
+A time zone can't be changed while a maintenance is active, so a deploy that changes it during an active maintenance fails until the maintenance ends.
+</Note>
 
 **Use cases**: Maintenance tied to local business hours, recurring windows that must survive daylight-saving changes.
 </ResponseField>
@@ -340,6 +357,79 @@ new MaintenanceWindow("quiet-period", {
 ```
 
 **Use cases**: Account-wide alert silencing while monitoring continues.
+</ResponseField>
+
+<ResponseField name="statusPageVisibility" type="object">
+Shows the maintenance window on [v3 status pages](/constructs/status-page-v3): the linked pages, the affected services and components, and the subscriber notifications. See [Status page maintenance](/communicate/status-pages/maintenance-windows) for what visitors see.
+
+<Note>
+Showing maintenance windows on a status page is available on Communicate Team and Enterprise plans. [View pricing](https://checklyhq.com/pricing).
+</Note>
+
+**Usage:**
+
+```ts
+import { MaintenanceWindow, StatusPageV3, StatusPageV3Component } from "checkly/constructs"
+
+const statusPage = new StatusPageV3("company-status", {
+  name: "Company Status",
+  url: "company-status",
+})
+
+const api = new StatusPageV3Component("api-component", {
+  statusPage,
+  name: "API",
+  displayOrder: 0,
+})
+
+new MaintenanceWindow("database-upgrade", {
+  name: "Database Upgrade",
+  tags: ["database"],
+  startsAt: new Date("2027-02-15T02:00:00.000Z"),
+  endsAt: new Date("2027-02-15T04:00:00.000Z"),
+  statusPageVisibility: {
+    enabled: true,
+    notifyBefore: [{ days: 1 }, { hours: 2 }],
+    notifyOnStart: true,
+    notifyOnEnd: true,
+    statusPages: [statusPage],
+    componentConfigs: [{
+      statusPage,
+      components: [{ component: api, status: "DEGRADED_PERFORMANCE" }],
+    }],
+  },
+})
+```
+
+**Parameters:**
+
+| Parameter | Type | Default | Description |
+|-----------|------|---------|-------------|
+| `enabled` | `boolean` | `false` | Show the window on its linked status pages. Apart from the linked pages, services and components, the settings below only take effect when this is `true` |
+| `severity` | `string` | - | Severity shown on the status pages: `'MINOR'` \| `'MEDIUM'` \| `'MAJOR'` \| `'CRITICAL'` |
+| `statusPages` | `Array<StatusPageV3 \| StatusPageV3Ref>` | `[]` | Status pages the window is linked to, declared in the project or referenced with `StatusPageV3.fromId()`. Each linked page needs an entry in `componentConfigs`, or `services` or `affectAllServices` if the page has services |
+| `componentConfigs` | `object[]` | `[]` | Affected components of each linked page. See below |
+| `services` | `Array<StatusPageService \| StatusPageServiceRef>` | `[]` | Affected status page services, such as those of a page migrated from v2, declared in the project or referenced with `StatusPageService.fromId()` |
+| `affectAllServices` | `boolean` | `false` | Affect every service of the linked pages that have services, such as pages migrated from v2. For a page with components, use `componentConfigs`. Can't be combined with `services` |
+| `showAffectedServices` | `boolean` | `true` | Show which services and components the maintenance affects. When `false`, downtime during the maintenance lowers uptime as usual |
+| `notifyBefore` | `object[]` | `[]` | Email subscribers a reminder this long before the maintenance starts, such as `{ days: 1 }` or `{ hours: 1, minutes: 30 }`: at most 3 different times, each from 1 hour to 7 days |
+| `notifyOnStart` | `boolean` | `false` | Email subscribers when the maintenance starts |
+| `notifyOnEnd` | `boolean` | `false` | Email subscribers when the maintenance ends |
+| `autoStart` | `boolean` | `true` | Start the maintenance automatically at its scheduled time |
+| `autoEnd` | `boolean` | `true` | End the maintenance automatically at its scheduled end |
+| `suppressAutoIncidents` | `boolean` | `false` | Don't open automatic incidents for the affected services and components during the maintenance |
+
+Each `componentConfigs` entry configures one page, which must also be listed in `statusPages`:
+
+| Parameter | Type | Default | Description |
+|-----------|------|---------|-------------|
+| `statusPage` | `StatusPageV3 \| StatusPageV3Ref` | - | The status page. At most one entry per page |
+| `affectAllComponents` | `boolean` | `false` | Affect every component of the page, including components added later. Can't be combined with `components` |
+| `components` | `object[]` | - | Affected components as `{ component, status }`: a `StatusPageV3Component` of this page (or `StatusPageV3Component.fromId()`) and the status it shows during the maintenance, one of `'OPERATIONAL'` \| `'UNDER_MAINTENANCE'` \| `'DEGRADED_PERFORMANCE'` \| `'PARTIAL_OUTAGE'` \| `'MAJOR_OUTAGE'` (default `'UNDER_MAINTENANCE'`). Required unless `affectAllComponents` is `true` |
+
+Only v3 status pages can be linked. A deprecated v2 [`StatusPage`](/constructs/status-page) fails validation; migrate it to v3 first.
+
+**Use cases**: Announcing planned maintenance to status page visitors, reminding subscribers ahead of maintenance.
 </ResponseField>
 
 ## Examples

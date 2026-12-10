@@ -5,6 +5,8 @@ sidebarTitle: 'Configuration'
 canonical: 'https://www.checklyhq.com/docs/detect/uptime-monitoring/ssl-monitors/configuration/'
 ---
 
+import { Supported, NotSupported } from '/snippets/support-icons.jsx';
+
 <Tip>
 To configure an SSL monitor using code, learn more about the [SSL monitor construct](/constructs/ssl-monitor).
 </Tip>
@@ -48,15 +50,15 @@ You can override the default severity for each rule:
 
 | Rule | Default severity | Configurable |
 |------|-----------------|:---:|
-| `minTLSVersion` | `fail` | ✅ |
-| `minKeySizeBits` | `fail` | ✅ |
-| `weakSignatureAlgorithm` | `fail` | ✅ |
-| `weakCipherSuite` | `fail` | ✅ |
-| `knownBadCA` | `fail` | ✅ |
-| `recommendedTLSVersion` | `ignore` | ✅ |
-| `recommendedKeySizeBits` | `ignore` | ✅ |
-| `ocspMustStapleRespected` | `ignore` | ✅ |
-| `sctPresent` | `ignore` | ✅ |
+| `minTLSVersion` | `fail` | <Supported label="Configurable" /> |
+| `minKeySizeBits` | `fail` | <Supported label="Configurable" /> |
+| `weakSignatureAlgorithm` | `fail` | <Supported label="Configurable" /> |
+| `weakCipherSuite` | `fail` | <Supported label="Configurable" /> |
+| `knownBadCA` | `fail` | <Supported label="Configurable" /> |
+| `recommendedTLSVersion` | `ignore` | <Supported label="Configurable" /> |
+| `recommendedKeySizeBits` | `ignore` | <Supported label="Configurable" /> |
+| `ocspMustStapleRespected` | `ignore` | <Supported label="Configurable" /> |
+| `sctPresent` | `ignore` | <Supported label="Configurable" /> |
 
 Each rule accepts a `severity` of `fail`, `degrade`, or `ignore`. Set `enabled: false` to disable the baseline entirely for a monitor.
 
@@ -106,6 +108,19 @@ Each assertion has a `source`, an optional `property` (a field selector), a `com
 | `ocspStapled` | boolean | A stapled OCSP response was included in the handshake |
 | `ocspStatus` | exact | Decoded stapled-OCSP status: `good`, `revoked`, or `unknown` |
 | `resolvedIp` | string | The IP address the hostname resolved to |
+
+Some fields of the response document have no `CONNECTION` or `CERTIFICATE` property. Assert on them with `JSON_RESPONSE`:
+
+| JSONPath | Description |
+|----------|-------------|
+| `$.keyExchangeGroup` | Negotiated key exchange group (e.g. `X25519`, `secp256r1`, `X25519MLKEM768`) |
+| `$.handshakeSignatureAlgorithm` | Signature scheme the server used to authenticate the handshake (e.g. `ecdsa_secp256r1_sha256`) |
+| `$.alpnProtocol` | Negotiated application protocol (e.g. `h2`, `http/1.1`) |
+| `$.forwardSecrecy` | Whether the key exchange provides forward secrecy |
+| `$.certificate.keyCurve` | Named curve of the leaf certificate's EC key (e.g. `secp256r1`, `secp384r1`) |
+| `$.chain[0].keyCurve` | Named curve of the issuer certificate's EC key |
+
+These fields are absent when the handshake or the certificate does not provide them, for example `keyCurve` on an RSA key.
 
 The comparisons available depend on the property's type:
 

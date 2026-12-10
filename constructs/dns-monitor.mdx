@@ -9,6 +9,7 @@ mode: "wide"
 import CheckIntent from '/snippets/check-intent.mdx';
 
 import GeneralMonitorOptionsTable from '/snippets/general-monitor-options-table.mdx';
+import { Supported, NotSupported } from '/snippets/support-icons.jsx';
 
 <Tip>
 Learn more about DNS monitors in [the DNS monitor overview](/detect/uptime-monitoring/dns-monitors/overview).
@@ -86,11 +87,11 @@ A DNS monitor has its own DNS-specific settings, plus the standard monitor optio
 <Tab title="DNS monitor settings">
 
 | Parameter | Type | Required | Default | Description |
-|-----------|------|----------|---------|-------------|
-| `request` | `object` | ✅ | - | DNS request configuration object |
-| `intent` | `CheckIntent` | ❌ | - | Structured guidance for root cause analysis and check repair. See [General Monitor Options](#general-monitor-options). |
-| `degradedResponseTime` | `number` | ❌ | `500` | Response time threshold in milliseconds for degraded status (max 5000 by default) |
-| `maxResponseTime` | `number` | ❌ | `1000` | Maximum response time in milliseconds before marking as failed (max 5000 by default) |
+|-----------|------|:--------:|---------|-------------|
+| `request` | `object` | <Supported label="Required" /> | - | DNS request configuration object |
+| `intent` | `CheckIntent` | <NotSupported label="Not required" /> | - | Structured guidance for root cause analysis and check repair. See [General Monitor Options](#general-monitor-options). |
+| `degradedResponseTime` | `number` | <NotSupported label="Not required" /> | `500` | Response time threshold in milliseconds for degraded status (max 5000 by default) |
+| `maxResponseTime` | `number` | <NotSupported label="Not required" /> | `1000` | Maximum response time in milliseconds before marking as failed (max 5000 by default) |
 
 </Tab>
 <Tab title="General Monitor Settings">
@@ -125,13 +126,13 @@ new DnsMonitor("dns-monitor", {
 **Parameters:**
 
 | Parameter | Type | Required | Default | Description |
-|-----------|------|----------|---------|-------------|
-| `query` | `string` | ✅ | - | The DNS query (domain name or IP address) |
-| `recordType` | `DnsRecordType` | ✅ | - | DNS record type: A, AAAA, CNAME, MX, NS, TXT, SOA, HTTPS |
-| `nameServer` | `string` | ❌ | - | Custom DNS server to query (e.g. "9.9.9.9"). Requires `port` |
-| `port` | `number` | ❌ | `53` | Port of the DNS server. Required when `nameServer` is set, and only allowed with `nameServer` |
-| `protocol` | `DnsProtocol` | ❌ | `UDP` | Protocol to use: UDP or TCP |
-| `assertions` | `DnsAssertion[]` | ❌ | `[]` | Response assertions using `DnsAssertionBuilder` |
+|-----------|------|:--------:|---------|-------------|
+| `query` | `string` | <Supported label="Required" /> | - | The DNS query (domain name or IP address) |
+| `recordType` | `DnsRecordType` | <Supported label="Required" /> | - | DNS record type: A, AAAA, CNAME, MX, NS, TXT, SOA, HTTPS |
+| `nameServer` | `string` | <NotSupported label="Not required" /> | - | Custom DNS server to query (e.g. "9.9.9.9"). Requires `port` |
+| `port` | `number` | <NotSupported label="Not required" /> | `53` | Port of the DNS server. Required when `nameServer` is set, and only allowed with `nameServer` |
+| `protocol` | `DnsProtocol` | <NotSupported label="Not required" /> | `UDP` | Protocol to use: UDP or TCP |
+| `assertions` | `DnsAssertion[]` | <NotSupported label="Not required" /> | `[]` | Response assertions using `DnsAssertionBuilder` |
 
 </ResponseField>
 

@@ -7,6 +7,7 @@ mode: "wide"
 ---
 
 import CheckIntent from '/snippets/check-intent.mdx';
+import { Supported, NotSupported } from '/snippets/support-icons.jsx';
 
 <Tip>
 Learn more about Browser checks in [the Browser checks overview](/detect/synthetic-monitoring/browser-checks/overview).
@@ -74,34 +75,34 @@ The Browser check configuration consists of specific Browser check options and i
 <Tab title="Browser check">
 
 | Parameter | Type | Required | Default | Description |
-|-----------|------|----------|---------|-------------|
-| `code` | `object` | ✅ | - | The Playwright test code |
-| `playwrightConfig` | `object` | ❌ | - | Playwright config for this check, with the same keys as `playwright.config.ts` (for example `use.viewport`) |
+|-----------|------|:--------:|---------|-------------|
+| `code` | `object` | <Supported label="Required" /> | - | The Playwright test code |
+| `playwrightConfig` | `object` | <NotSupported label="Not required" /> | - | Playwright config for this check, with the same keys as `playwright.config.ts` (for example `use.viewport`) |
 
 </Tab>
 <Tab title="General Check">
 
 | Property | Type | Required | Default | Description |
-|----------|------|----------|---------|-------------|
-| `name` | `string` | ✅ | - | Friendly name for your check |
-| `description` | `string` | ❌ | `null` | A description of the check. Supports markdown. Max 500 characters |
-| `intent` | `CheckIntent` | ❌ | - | Structured guidance for root cause analysis and check repair. See [General Check Options](#general-check-options). |
-| `aiAutoRepairEnabled` | `boolean \| null` | ❌ | - | Enable or disable automatic repair, or inherit the account setting. Requires CLI 9.4.0 or later. See [General Check Options](#general-check-options). |
-| `activated` | `boolean` | ❌ | `true` | Whether the check is enabled |
-| `alertChannels` | `AlertChannel[]` | ❌ | `[]` | Array of AlertChannel objects for notifications |
-| `alertEscalationPolicy` | `AlertEscalationPolicy` | ❌ | - | Advanced alert settings |
-| `environmentVariables` | `object[]` | ❌ | `[]` | Check-level environment variables |
-| `frequency` | `Frequency` | ❌ | - | How often to run your check |
-| `group` | `CheckGroup` | ❌ | - | The CheckGroup this check belongs to |
-| `locations` | `string[]` | ❌ | `[]` | Public locations for this monitor/check |
-| `muted` | `boolean` | ❌ | `false` | Whether alert notifications are muted |
-| `privateLocations` | `string[]` | ❌ | `[]` | Private location slugs |
-| `retryStrategy` | `RetryStrategy` | ❌ | [`singleRetry()`](/constructs/retry-strategy#default-retry-strategy) | Strategy for configured retries |
-| `runtimeId` | `string` | ❌ | - | The ID of the runtime to use |
-| `runParallel` | `boolean` | ❌ | `false` | Whether to run checks in parallel across locations |
-| `tags` | `string[]` | ❌ | `[]` | Tags to organize checks/monitors |
-| `testOnly` | `boolean` | ❌ | `false` | Only run with test, not during deploy |
-| `triggerIncident` | `IncidentTrigger` | ❌ | - | Create and resolve an incident based on the check's alert configuration |
+|----------|------|:--------:|---------|-------------|
+| `name` | `string` | <Supported label="Required" /> | - | Friendly name for your check |
+| `description` | `string` | <NotSupported label="Not required" /> | `null` | A description of the check. Supports markdown. Max 500 characters |
+| `intent` | `CheckIntent` | <NotSupported label="Not required" /> | - | Structured guidance for root cause analysis and check repair. See [General Check Options](#general-check-options). |
+| `aiAutoRepairEnabled` | `boolean \| null` | <NotSupported label="Not required" /> | - | Enable or disable automatic repair, or inherit the account setting. Requires CLI 9.4.0 or later. See [General Check Options](#general-check-options). |
+| `activated` | `boolean` | <NotSupported label="Not required" /> | `true` | Whether the check is enabled |
+| `alertChannels` | `AlertChannel[]` | <NotSupported label="Not required" /> | `[]` | Array of AlertChannel objects for notifications |
+| `alertEscalationPolicy` | `AlertEscalationPolicy` | <NotSupported label="Not required" /> | - | Advanced alert settings |
+| `environmentVariables` | `object[]` | <NotSupported label="Not required" /> | `[]` | Check-level environment variables |
+| `frequency` | `Frequency` | <NotSupported label="Not required" /> | - | How often to run your check |
+| `group` | `CheckGroup` | <NotSupported label="Not required" /> | - | The CheckGroup this check belongs to |
+| `locations` | `string[]` | <NotSupported label="Not required" /> | `[]` | Public locations for this monitor/check |
+| `muted` | `boolean` | <NotSupported label="Not required" /> | `false` | Whether alert notifications are muted |
+| `privateLocations` | `string[]` | <NotSupported label="Not required" /> | `[]` | Private location slugs |
+| `retryStrategy` | `RetryStrategy` | <NotSupported label="Not required" /> | [`singleRetry()`](/constructs/retry-strategy#default-retry-strategy) | Strategy for configured retries |
+| `runtimeId` | `string` | <NotSupported label="Not required" /> | - | The ID of the runtime to use |
+| `runParallel` | `boolean` | <NotSupported label="Not required" /> | `false` | Whether to run checks in parallel across locations |
+| `tags` | `string[]` | <NotSupported label="Not required" /> | `[]` | Tags to organize checks/monitors |
+| `testOnly` | `boolean` | <NotSupported label="Not required" /> | `false` | Only run with test, not during deploy |
+| `triggerIncident` (deprecated) | `IncidentTrigger` | <NotSupported label="Not required" /> | - | Works only with v2 status pages; use [`StatusPageV3AutomationRule`](/constructs/status-page-v3-automation-rule) on v3 pages. See [`IncidentTrigger`](/constructs/incident-trigger) |
 
 </Tab>
 </Tabs>
@@ -135,9 +136,9 @@ code: {
 **Parameters:**
 
 | Parameter | Type | Required | Description |
-|-----------|------|----------|-------------|
-| `entrypoint` | `string` | ❌ | Path to a `.spec.js` or `.spec.ts` file containing the Playwright test |
-| `content` | `string` | ❌ | Inline JavaScript/TypeScript code as a string |
+|-----------|------|:--------:|-------------|
+| `entrypoint` | `string` | <NotSupported label="Not required" /> | Path to a `.spec.js` or `.spec.ts` file containing the Playwright test |
+| `content` | `string` | <NotSupported label="Not required" /> | Inline JavaScript/TypeScript code as a string |
 
 <Info>
 You must provide either `entrypoint` or `content`, but not both.
@@ -420,10 +421,10 @@ new BrowserCheck("my-check", {
 **Parameters:**
 
 | Parameter | Type | Required | Description |
-|-----------|------|----------|-------------|
-| `key` | `string` | ✅ | Environment variable name |
-| `value` | `string` | ✅ | Environment variable value |
-| `secret` | `boolean` | ❌ | Whether the value should be encrypted and hidden |
+|-----------|------|:--------:|-------------|
+| `key` | `string` | <Supported label="Required" /> | Environment variable name |
+| `value` | `string` | <Supported label="Required" /> | Environment variable value |
+| `secret` | `boolean` | <NotSupported label="Not required" /> | Whether the value should be encrypted and hidden |
 
 **Examples:**
 

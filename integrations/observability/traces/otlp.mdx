@@ -1,11 +1,11 @@
 ---
 title: 'Export traces to any OpenTelemetry backend'
-description: 'Send every API check, URL monitor, Browser check and Multistep check run as an OpenTelemetry span to any OTLP/HTTP endpoint.'
+description: 'Send every API check, URL monitor, Browser check, Multistep check and Playwright Check Suite run as an OpenTelemetry span to any OTLP/HTTP endpoint.'
 sidebarTitle: 'OTLP (any backend)'
 canonical: 'https://www.checklyhq.com/docs/integrations/observability/traces/otlp/'
 ---
 
-When trace export is on, Checkly sends each API check, URL monitor, Browser check and Multistep check run as one OpenTelemetry span to an OTLP/HTTP endpoint you choose. Any OpenTelemetry backend or Collector that accepts OTLP/HTTP works. If your application honors the `traceparent` header, its spans join the same trace as the check. Export is account-wide to one endpoint. To reach several backends, send to a Collector and route from there.
+When trace export is on, Checkly sends each API check, URL monitor, Browser check, Multistep check and Playwright Check Suite run as one OpenTelemetry span to an OTLP/HTTP endpoint you choose. Any OpenTelemetry backend or Collector that accepts OTLP/HTTP works. If your application honors the `traceparent` header, its spans join the same trace as the check. Export is account-wide to one endpoint. To reach several backends, send to a Collector and route from there.
 
 <Accordion title="Prerequisites">
 - A [plan](https://www.checklyhq.com/pricing/) that includes trace export, otherwise the export settings cannot be saved.
@@ -43,25 +43,26 @@ Checkly sends one root span per check run, with no child spans. These check type
 | URL monitor | Yes | Yes |
 | Browser check | Yes for `@playwright/test` scripts, unless the check [sets its own `extraHTTPHeaders`](/resolve/traces/overview#add-trace-headers-to-custom-http-headers). Other scripts only get the `CHECKLY_TRACEPARENT` variable | Yes |
 | Multistep check | Yes, unless the check [sets its own `extraHTTPHeaders`](/resolve/traces/overview#add-trace-headers-to-custom-http-headers) | Yes |
+| Playwright Check Suite | Yes | Yes |
 
-The span is named after the check and has kind `CLIENT`. Its OpenTelemetry status is always `OK`, even when the check fails. The check's verdict is in `checkly.check.status`.
+The span is named after the check and has kind `CLIENT`. Its OpenTelemetry status is `ERROR` when the check fails, and `OK` when the check passes or is degraded. Private location agents up to 8.17.0 send `OK` for failed Browser check, Multistep check and Playwright Check Suite runs. The check's verdict is in `checkly.check.status`.
 
 ### Span attributes
 
 | Attribute | Type | Example | Present when |
 |---|---|---|---|
 | `checkly.account.id` | string | `97bbd3a5-1f0c-4e2a-9b7d-5c8e2a6f4d10` | Always |
-| `checkly.check.id` | string | `438481ea-0eab-43d6-8932-ab51bd0d49d6` | Always. Empty on `checkly test` runs |
+| `checkly.check.id` | string | `438481ea-0eab-43d6-8932-ab51bd0d49d6` | Always. Empty on `checkly test` runs, except for Playwright Check Suites |
 | `checkly.check.result.id` | string | `6030240b-7a4e-4c1f-8d2b-9e3f1a5c7b82` | Always |
 | `checkly.check.name` | string | `ACME homepage` | Always |
 | `checkly.check.type` | string | The check type | Always |
-| `checkly.check.runtime` | string | `2026.04` | Always |
+| `checkly.check.runtime` | string | `2026.04` | Always, except on Playwright Check Suite runs |
 | `checkly.check.session.id` | string | `b2c4e6f8-3a5d-4b7e-9c1f-2d4a6b8c0e13` | Scheduled runs. Empty or absent on `checkly test` and `checkly trigger` runs |
-| `checkly.check.location` | string | Region code of the run, for example `eu-west-1` | Always |
+| `checkly.check.location` | string | Region code of the run, for example `eu-west-1`. The slug of the location for a run on a private location, with Checkly Agent 8.18.0 or later | Always |
 | `checkly.check.tags` | string array | `["production", "checkout"]` | The check has at least one tag |
 | `checkly.check.status` | string | `PASSED`, `FAILED` or `DEGRADED` | Always |
 
-Each span also carries the resource attributes `service.name`, set to `checkly`, and `telemetry.sdk.language`. Its instrumentation scope is `checkly-tracer`, or `checkly-browser-tracer` for Browser checks on the current runtime. When the [Coralogix integration](/integrations/observability/coralogix) is on as well, spans can include the resource attributes `cx.application.name` and `cx.subsystem.name`.
+Each span also carries the resource attributes `service.name`, set to `checkly`, and `telemetry.sdk.language`. Its instrumentation scope is `checkly-tracer`, `checkly-browser-tracer` for Browser checks on the current runtime, or `checkly-pwcs-tracer` for Playwright Check Suites. When the [Coralogix integration](/integrations/observability/coralogix) is on as well, spans can include the resource attributes `cx.application.name` and `cx.subsystem.name`.
 
 `checkly.check.tags` carries the check's tags as a string array, the check's own tags first, then tags inherited from its group, deduplicated. Use it to filter or group traces by the same labels you organize your checks by, such as a team or workflow tag.
 
@@ -135,7 +136,7 @@ A slow or unavailable endpoint can leave gaps in your traces that Checkly does n
 
 - **Nothing arrives.** Check that **Enable exporting traces** is on, the URL ends in `/v1/traces`, and the header rows match what your endpoint expects. Confirm the endpoint accepts OTLP/HTTP protobuf, since a gRPC-only receiver on port 4317 receives nothing, allows Checkly's [static IP ranges](/platform/ip-information#static-ip-ranges) or your private location's network, and answers within 5 seconds. Checkly shows no export errors, so read your endpoint's logs and search your backend for the trace ID shown under **Traces** on a recent check result.
 - **Only Browser check and Multistep check spans arrive.** API checks and URL monitors drop the URL's query string. Move credentials from the URL into a header row.
-- **Every span has status `OK`.** This is expected. Filter on `checkly.check.status` to find failed or degraded runs.
+- **A degraded run has status `OK`.** This is expected. Only a failed run has status `ERROR`. Filter on `checkly.check.status` to find degraded runs.
 - **A check type you expected is missing.** Only the types in [What is sent](#what-is-sent) export spans.
 
 For the wire format, see the [OTLP/HTTP specification](https://opentelemetry.io/docs/specs/otlp/#otlphttp).

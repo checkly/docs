@@ -6,6 +6,8 @@ canonical: 'https://www.checklyhq.com/docs/constructs/alert-channel/'
 mode: "wide"
 ---
 
+import { Supported, NotSupported } from '/snippets/support-icons.jsx';
+
 Alert channels let you get alert notifications when a check or monitor fails. [Learn more about alerting in our docs](/communicate/alerts/overview/).
 
 ## Common properties
@@ -16,12 +18,12 @@ All alert channels share a set of common properties to define when / how they sh
 Configure common alert channel properties:
 
 | Property | Type | Required | Default | Description |
-|----------|------|----------|---------|-------------|
-| `sendRecovery` | `boolean` | ❌ | `true` | Send notifications when checks recover. Degraded recoveries (`ALERT_DEGRADED_RECOVERY`) also need `sendDegraded` |
-| `sendFailure` | `boolean` | ❌ | `true` | Send notifications when checks fail |
-| `sendDegraded` | `boolean` | ❌ | `false` | Send notifications when checks degrade |
-| `sslExpiry` | `boolean` | ❌ | `false` | Send notifications for SSL certificate expiry |
-| `sslExpiryThreshold` | `number` | ❌ | `30` | Days before SSL expiry to send notification |
+|----------|------|:--------:|---------|-------------|
+| `sendRecovery` | `boolean` | <NotSupported label="Not required" /> | `true` | Send notifications when checks recover. Degraded recoveries (`ALERT_DEGRADED_RECOVERY`) also need `sendDegraded` |
+| `sendFailure` | `boolean` | <NotSupported label="Not required" /> | `true` | Send notifications when checks fail |
+| `sendDegraded` | `boolean` | <NotSupported label="Not required" /> | `false` | Send notifications when checks degrade |
+| `sslExpiry` | `boolean` | <NotSupported label="Not required" /> | `false` | Send notifications for SSL certificate expiry |
+| `sslExpiryThreshold` | `number` | <NotSupported label="Not required" /> | `30` | Days before SSL expiry to send notification |
 
 Alert channels are assigned to checks, monitors, and groups by instantiating a class and adding the resulting object to the
 `alertChannels` array:
@@ -55,7 +57,7 @@ If you have an existing alert channel that was created outside of your CLI proje
 export const emailChannel = EmailAlertChannel.fromId(20)
 ```
 
-Find the alert channel ID in the the [Checkly web UI](https://app.checklyhq.com/accounts/alerts/settings) or via our our [REST API](/api-reference/alert-channels/list-all-alert-channels/).
+Find the alert channel ID in the [Checkly web UI](https://app.checklyhq.com/accounts/alerts/settings) or via our [REST API](/api-reference/alert-channels/list-all-alert-channels/).
 
 ![email channel id](/images/docs/images/cli/constructs_email_id@2x.jpg)
 

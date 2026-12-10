@@ -95,7 +95,7 @@ When **Repeats** is set to **Cron**, **Starts** takes a date without a time. The
 
 Under the expression, **First occurrences** lists up to five starts from that date, in the window's time zone. The list updates as you type. If the expression breaks a rule, a message under the field says which rule. You can't save the window until you fix it.
 
-To set a cron schedule from code, use `repeatCron` on the [MaintenanceWindow construct](/constructs/maintenance-window).
+To set a cron schedule from code, use `repeatCron` on the [MaintenanceWindow construct](/constructs/maintenance-window) or `repeat_cron` on the [Terraform resource](/integrations/iac/terraform/maintenance-windows).
 
 #### Timezones and daylight saving
 
@@ -132,7 +132,7 @@ Checks keep running and collecting data while the maintenance is active. Alert c
 - **Choose by tag** silences alerts only for the checks and check groups with matching tags.
 
 <Warning>
-If a check starts failing during the maintenance window and continues failing after the window ends, Checkly will **not** retroactively send an alert once the window is over. The alert is suppressed. After maintenance, open **Monitors** from the left sidebar and add the **Failing since** filter. It lists the checks that started failing recently.
+If a check starts failing during the maintenance window and continues failing after the window ends, Checkly will **not** retroactively send an alert once the window is over. The alert is suppressed. After maintenance, open **Dashboard** from the left sidebar and add the **Failing since** filter. It lists the checks that started failing recently.
 
 When the check passes again after the window, Checkly still sends the recovery alert, so a channel can get a recovery without the failure alert. A recovery during the window is silenced too and isn't sent later, so an incident that an earlier failure alert opened in a tool such as PagerDuty or Opsgenie can stay open. See [When are recovery alerts sent?](/communicate/alerts/overview#when-are-recovery-alerts-sent).
 </Warning>

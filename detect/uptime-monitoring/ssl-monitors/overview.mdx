@@ -25,8 +25,8 @@ Each SSL monitor run performs the following steps:
 
 1. **DNS resolution** — If a hostname is provided, Checkly resolves it to an IP address
 2. **TCP connect** — A TCP connection is opened to the target host and port (default: 443)
-3. **TLS handshake** — A full TLS handshake is performed; an optional SNI server name override can be sent during this step
-4. **Certificate inspection** — The leaf certificate and chain are examined: expiry date, hostname verification, chain trust, signature algorithm, key size, SANs, and fingerprints are all captured
+3. **TLS handshake** — A full TLS handshake is performed; an optional SNI server name override can be sent during this step. Checkly offers `h2` and `http/1.1` through ALPN; if the server rejects both, the handshake is retried once without ALPN
+4. **Certificate inspection** — The leaf certificate and chain are examined: expiry date, hostname verification, chain trust, signature algorithm, key algorithm, size and curve, SANs, and fingerprints are all captured
 5. **Security baseline evaluation** — On a successful handshake and certificate verification, a configurable rule set evaluates the negotiated protocol (TLS version, cipher suite, CA trust) and produces a per-rule verdict plus an overall **grade** and **verdict** (`pass` / `warn` / `fail`). The baseline is skipped when an earlier step fails (e.g. hostname mismatch or chain untrusted).
 6. **Assertions** — Optional assertions are evaluated against the certificate and handshake data
 
@@ -38,13 +38,19 @@ Select a specific check run to inspect its results:
 
 * **Error details:** If the run failed, the error category and message explain what went wrong. Categories map to the stage where the failure occurred: `dns` (name resolution), `connect` (TCP connection), `timeout` or `handshake` (TLS handshake), `hostname` (certificate does not cover the monitored hostname), or `chain` (certificate chain not trusted). An expired certificate surfaces as a failure via a negative `daysUntilExpiry` value rather than a separate category.
 
-* **Handshake data:** The negotiated TLS version, cipher suite, and handshake duration in milliseconds
+* **Handshake data:** The negotiated TLS version, cipher suite, and handshake duration in milliseconds, plus:
+  * **Key exchange group:** The group used for the key exchange, for example `X25519`, `secp256r1`, or a hybrid post-quantum group such as `X25519MLKEM768`
+  * **Handshake signature:** The signature scheme the server used to authenticate the handshake, for example `ecdsa_secp256r1_sha256` or `rsa_pss_rsae_sha256`. This is separate from the certificate's own signature algorithm
+  * **ALPN:** The negotiated application protocol, for example `h2` or `http/1.1`
+  * **Forward secrecy:** Whether the negotiated key exchange provides forward secrecy
 
-* **Certificate details:** Subject, issuer, serial number, validity window (not-before / not-after), days until expiry, signature algorithm, key algorithm and size, subject alternative names (SANs), and SHA-256 fingerprint
+  Each value is read from the negotiated connection and is left out when the handshake does not provide it, for example the key exchange group and handshake signature with RSA key exchange, or ALPN when the server does not support it.
+
+* **Certificate details:** Subject, issuer, serial number, validity window (not-before / not-after), days until expiry, signature algorithm, key algorithm and size, the named curve of an EC key (for example `secp256r1`), subject alternative names (SANs), and SHA-256 fingerprint
 
 * **Security baseline:** The per-rule verdict table and the aggregate grade (`A-`, `B`, or `F`) produced by the security baseline evaluation
 
-* **Certificate chain:** The intermediate and root certificates presented during the handshake, with their subjects, issuers, validity dates, and fingerprints
+* **Certificate chain:** The intermediate and root certificates presented during the handshake, with their subjects, issuers, validity dates, fingerprints, and key algorithm, size and curve
 
 Learn more in our documentation on [Results](/concepts/results).
 

@@ -6,6 +6,8 @@ canonical: 'https://www.checklyhq.com/docs/constructs/project/'
 mode: "wide"
 ---
 
+import { Supported, NotSupported } from '/snippets/support-icons.jsx';
+
 Use the `defineConfig` to define core settings for your entire Checkly CLI project. This is typically configured in your `checkly.config.ts` file and provides global defaults for all CLI-powered checks and monitors.
 
 <CodeGroup>
@@ -69,14 +71,14 @@ export default defineConfig({
 ## Configuration
 
 | Parameter | Type | Required | Default | Description |
-|-----------|------|----------|---------|-------------|
-| `projectName` | `string` | ✅ | - | Friendly name for your project |
-| `logicalId` | `string` | ✅ | - | Unique identifier for this project (should be stable) |
-| `repoUrl` | `string` | ❌ | - | Optional URL to a Git repository |
-| `checks` | `object` | ❌ | - | Top-level defaults for all checks in this project |
-| `cli` | `object` | ❌ | - | Defaults for CLI commands |
-| `bundle` | `object` | ❌ | - | Dependency embedding and pruning for Playwright Check Suite code bundles. See [Internal Registries](/detect/synthetic-monitoring/playwright-checks/internal-registries), and [Speed up installs](/detect/synthetic-monitoring/playwright-checks/dependencies#speed-up-installs) for pruning to make installs faster |
-| `runner` | `object` | ❌ | - | Settings applied on Checkly runners for Playwright Check Suite installs: [registry routing](/detect/synthetic-monitoring/playwright-checks/internal-registries#route-runner-installs-to-other-registries) and the [dependency cache version](/detect/synthetic-monitoring/playwright-checks/dependencies#force-a-reinstall) |
+|-----------|------|:--------:|---------|-------------|
+| `projectName` | `string` | <Supported label="Required" /> | - | Friendly name for your project |
+| `logicalId` | `string` | <Supported label="Required" /> | - | Unique identifier for this project (should be stable) |
+| `repoUrl` | `string` | <NotSupported label="Not required" /> | - | Optional URL to a Git repository |
+| `checks` | `object` | <NotSupported label="Not required" /> | - | Top-level defaults for all checks in this project |
+| `cli` | `object` | <NotSupported label="Not required" /> | - | Defaults for CLI commands |
+| `bundle` | `object` | <NotSupported label="Not required" /> | - | Dependency embedding and pruning for Playwright Check Suite code bundles. See [Internal Registries](/detect/synthetic-monitoring/playwright-checks/internal-registries), and [Speed up installs](/detect/synthetic-monitoring/playwright-checks/dependencies#speed-up-installs) for pruning to make installs faster |
+| `runner` | `object` | <NotSupported label="Not required" /> | - | Settings applied on Checkly runners for Playwright Check Suite installs: [registry routing](/detect/synthetic-monitoring/playwright-checks/internal-registries#route-runner-installs-to-other-registries) and the [dependency cache version](/detect/synthetic-monitoring/playwright-checks/dependencies#force-a-reinstall) |
 
 ### Core Project Options
 
@@ -154,11 +156,11 @@ export default defineConfig({
 
 **Properties:**
 | Parameter | Type | Required | Default | Description |
-|-----------|------|----------|---------|-------------|
-| `runLocation` | `string` | ❌ | `eu-central-1` | Default location for `checkly test` and `checkly trigger` |
-| `privateRunLocation` | `string` | ❌ | - | Default private location for CLI commands |
-| `retries` | `number` | ❌ | `0` | Default retry count for failing checks (max 3) |
-| `maxFailures` | `number` | ❌ | - | Stop `checkly test` and `checkly trigger` once this many checks have failed. The `--max-failures` flag overrides it. See [`checkly test`](/cli/checkly-test) |
+|-----------|------|:--------:|---------|-------------|
+| `runLocation` | `string` | <NotSupported label="Not required" /> | `eu-central-1` | Default location for `checkly test` and `checkly trigger` |
+| `privateRunLocation` | `string` | <NotSupported label="Not required" /> | - | Default private location for CLI commands |
+| `retries` | `number` | <NotSupported label="Not required" /> | `0` | Default retry count for failing checks (max 3) |
+| `maxFailures` | `number` | <NotSupported label="Not required" /> | - | Stop `checkly test` and `checkly trigger` once this many checks have failed. The `--max-failures` flag overrides it. See [`checkly test`](/cli/checkly-test) |
 
 **Use cases**: Local testing defaults, CI/CD configuration, development workflow.
 </ResponseField>
@@ -193,26 +195,26 @@ export default defineConfig({
 **Properties:**
 
 | Parameter | Type | Required | Default | Description |
-|-----------|------|----------|---------|-------------|
-| `activated` | `boolean` | ❌ | `true` | Whether checks are enabled by default |
-| `alertChannels` | `Array<AlertChannel \| AlertChannelRef>` | ❌ | `[]` | Default alert channels for all checks |
-| `checkMatch` | `string \| string[]` | ❌ | - | Glob pattern or array of glob patterns to find check construct files |
-| `environmentVariables` | `EnvironmentVariable[]` | ❌ | `[]` | Default environment variables for all checks |
-| `frequency` | `Frequency` | ❌ | - | Default frequency for all checks |
+|-----------|------|:--------:|---------|-------------|
+| `activated` | `boolean` | <NotSupported label="Not required" /> | `true` | Whether checks are enabled by default |
+| `alertChannels` | `Array<AlertChannel \| AlertChannelRef>` | <NotSupported label="Not required" /> | `[]` | Default alert channels for all checks |
+| `checkMatch` | `string \| string[]` | <NotSupported label="Not required" /> | - | Glob pattern or array of glob patterns to find check construct files |
+| `environmentVariables` | `EnvironmentVariable[]` | <NotSupported label="Not required" /> | `[]` | Default environment variables for all checks |
+| `frequency` | `Frequency` | <NotSupported label="Not required" /> | - | Default frequency for all checks |
 | `ignoreDirectoriesMatch` | `string[]` | - | - | Glob patterns for directories to ignore |
-| `locations` | `string[]` | ❌ | `[]` | Default public locations for all checks |
-| `muted` | `boolean` | ❌ | `false` | Whether alert notifications are muted by default |
-| `playwrightConfig` | `object` | ❌ | - | Subset of Playwright configuration options |
-| `playwrightConfigPath` | `string` | ❌ | - | Path to the Playwright configuration file |
-| `privateLocations` | `string[]` | ❌ | `[]` | Default private locations for all checks |
-| `retryStrategy` | `object` | ❌ | - | Control the retry behavior for failed checks |
-| `runtimeId` | `string` | ❌ | - | Default runtime ID for all checks |
-| `shouldFail` | `boolean` | ❌ | `false` | Whether the behavior of when a check/alert is considered to fail is inverted. Only applies to API checks, URL monitors and TCP monitors. |
-| `tags` | `string[]` | ❌ | `[]` | Default tags applied to all checks |
-| `browserChecks` | `object` | ❌ | - | Default settings for Browser checks |
-| `multiStepChecks` | `object` | ❌ | - | Default settings for Multistep checks |
-| `include` | `string \| string[]` | ❌ | - | Extra files to include when bundling the Playwright Check Suites defined in `playwrightChecks` |
-| `playwrightChecks` | `object[]` | ❌ | - | Playwright Check Suites to create from your Playwright configuration |
+| `locations` | `string[]` | <NotSupported label="Not required" /> | `[]` | Default public locations for all checks |
+| `muted` | `boolean` | <NotSupported label="Not required" /> | `false` | Whether alert notifications are muted by default |
+| `playwrightConfig` | `object` | <NotSupported label="Not required" /> | - | Subset of Playwright configuration options |
+| `playwrightConfigPath` | `string` | <NotSupported label="Not required" /> | - | Path to the Playwright configuration file |
+| `privateLocations` | `string[]` | <NotSupported label="Not required" /> | `[]` | Default private locations for all checks |
+| `retryStrategy` | `object` | <NotSupported label="Not required" /> | - | Control the retry behavior for failed checks |
+| `runtimeId` | `string` | <NotSupported label="Not required" /> | - | Default runtime ID for all checks |
+| `shouldFail` | `boolean` | <NotSupported label="Not required" /> | `false` | Whether the behavior of when a check/alert is considered to fail is inverted. Only applies to API checks, URL monitors and TCP monitors. |
+| `tags` | `string[]` | <NotSupported label="Not required" /> | `[]` | Default tags applied to all checks |
+| `browserChecks` | `object` | <NotSupported label="Not required" /> | - | Default settings for Browser checks |
+| `multiStepChecks` | `object` | <NotSupported label="Not required" /> | - | Default settings for Multistep checks |
+| `include` | `string \| string[]` | <NotSupported label="Not required" /> | - | Extra files to include when bundling the Playwright Check Suites defined in `playwrightChecks` |
+| `playwrightChecks` | `object[]` | <NotSupported label="Not required" /> | - | Playwright Check Suites to create from your Playwright configuration |
 
 </ResponseField>
 
@@ -547,8 +549,8 @@ If your project doesn't require specific configuration and you want to quickly t
 **Properties:**
 
 | Parameter | Type | Required | Default | Description |
-|-----------|------|----------|---------|-------------|
-| `testMatch` | `string \| string[]` | ❌ | - | Glob pattern for Playwright tests used as Browser checks |
+|-----------|------|:--------:|---------|-------------|
+| `testMatch` | `string \| string[]` | <NotSupported label="Not required" /> | - | Glob pattern for Playwright tests used as Browser checks |
 
 **Example:**
 
@@ -576,8 +578,8 @@ If your project doesn't require specific configuration and you want to quickly t
 **Properties:**
 
 | Parameter | Type | Required | Default | Description |
-|-----------|------|----------|---------|-------------|
-| `testMatch` | `string \| string[]` | ❌ | - | Glob pattern for Playwright tests used as Multistep checks |
+|-----------|------|:--------:|---------|-------------|
+| `testMatch` | `string \| string[]` | <NotSupported label="Not required" /> | - | Glob pattern for Playwright tests used as Multistep checks |
 
 **Example:**
 
@@ -628,14 +630,14 @@ export default defineConfig({
 <Tab title="Playwright Check Suite">
 
 | Parameter | Type | Required | Default | Description |
-|-----------|------|----------|---------|-------------|
-| `playwrightConfigPath` | `string` | ❌ | `checks.playwrightConfigPath` | Path to the Playwright configuration file. Required if `checks.playwrightConfigPath` isn't set |
-| `installCommand` | `string` | ❌ | - | Command to install dependencies before running tests |
-| `testCommand` | `string`  | ❌ | - | Command to execute Playwright tests |
-| `pwProjects` | `string` \| `string[]` | ❌ | - | Projects to run from your configuration |
-| `pwTags` | `string` \| `string[]` | ❌ | - | Tags to filter tests using Playwright's grep functionality |
-| `group` | `CheckGroup` | ❌ | - | The CheckGroup this check suite belongs to |
-| `engine` | `Engine` | ❌ | - | JavaScript engine and version used to run the check suite. See [`engine`](/constructs/playwright-check#param-engine) |
+|-----------|------|:--------:|---------|-------------|
+| `playwrightConfigPath` | `string` | <NotSupported label="Not required" /> | `checks.playwrightConfigPath` | Path to the Playwright configuration file. Required if `checks.playwrightConfigPath` isn't set |
+| `installCommand` | `string` | <NotSupported label="Not required" /> | - | Command to install dependencies before running tests |
+| `testCommand` | `string`  | <NotSupported label="Not required" /> | - | Command to execute Playwright tests |
+| `pwProjects` | `string` \| `string[]` | <NotSupported label="Not required" /> | - | Projects to run from your configuration |
+| `pwTags` | `string` \| `string[]` | <NotSupported label="Not required" /> | - | Tags to filter tests using Playwright's grep functionality |
+| `group` | `CheckGroup` | <NotSupported label="Not required" /> | - | The CheckGroup this check suite belongs to |
+| `engine` | `Engine` | <NotSupported label="Not required" /> | - | JavaScript engine and version used to run the check suite. See [`engine`](/constructs/playwright-check#param-engine) |
 
 <Note>Checkly CLI version 10 and later no longer include the deprecated `groupName` option. Set `group` to the `CheckGroup` instead.</Note>
 
@@ -643,19 +645,19 @@ export default defineConfig({
 <Tab title="General Options">
 
 | Property | Type | Required | Default | Description |
-|----------|------|----------|---------|-------------|
-| `name` | `string` | ✅ | - | Friendly name for your check |
-| `logicalId` | `string` | ✅ | - | Unique identifier for your check suite |
-| `activated` | `boolean` | ❌ | `true` | Whether the check suite is enabled |
-| `alertChannels` | `AlertChannel[]` | ❌ | `[]` | Array of AlertChannel objects for notifications |
-| `alertEscalationPolicy` | `AlertEscalationPolicy` | ❌ | - | Advanced alert settings |
-| `environmentVariables` | `object[]` | ❌ | `[]` | Check-level environment variables |
-| `frequency` | `Frequency` | ❌ | - | How often to run your check suite |
-| `locations` | `string[]` | ❌ | `[]` | Array of public location codes |
-| `muted` | `boolean` | ❌ | `false` | Whether alert notifications are muted |
-| `privateLocations` | `string[]` | ❌ | `[]` | Array of private location slugs |
-| `runParallel` | `boolean` | ❌ | `false` | Run check suites in parallel or round-robin |
-| `tags` | `string[]` | ❌ | `[]` | Array of tags to organize check suites |
+|----------|------|:--------:|---------|-------------|
+| `name` | `string` | <Supported label="Required" /> | - | Friendly name for your check |
+| `logicalId` | `string` | <Supported label="Required" /> | - | Unique identifier for your check suite |
+| `activated` | `boolean` | <NotSupported label="Not required" /> | `true` | Whether the check suite is enabled |
+| `alertChannels` | `AlertChannel[]` | <NotSupported label="Not required" /> | `[]` | Array of AlertChannel objects for notifications |
+| `alertEscalationPolicy` | `AlertEscalationPolicy` | <NotSupported label="Not required" /> | - | Advanced alert settings |
+| `environmentVariables` | `object[]` | <NotSupported label="Not required" /> | `[]` | Check-level environment variables |
+| `frequency` | `Frequency` | <NotSupported label="Not required" /> | - | How often to run your check suite |
+| `locations` | `string[]` | <NotSupported label="Not required" /> | `[]` | Array of public location codes |
+| `muted` | `boolean` | <NotSupported label="Not required" /> | `false` | Whether alert notifications are muted |
+| `privateLocations` | `string[]` | <NotSupported label="Not required" /> | `[]` | Array of private location slugs |
+| `runParallel` | `boolean` | <NotSupported label="Not required" /> | `false` | Run check suites in parallel or round-robin |
+| `tags` | `string[]` | <NotSupported label="Not required" /> | `[]` | Array of tags to organize check suites |
 
 </Tab>
 </Tabs>

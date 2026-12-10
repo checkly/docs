@@ -22,10 +22,10 @@ You need:
 6. Copy the **DSN** the dialog shows.
 
 <Frame>
-  ![The New project dialog with the name Storefront, the logical ID storefront, and two allowed websites: https://shop.example.com and localhost:5173](/images/errors/new-project-dialog.png)
+  ![The empty New project dialog with the fields Name, Logical ID, Short ID prefix, Repository URL and Allowed websites, each showing an example value such as Admin Console, admin-console and AC](/images/errors/new-project-dialog.png)
 </Frame>
 
-Every new project gets a DSN named **Default**, also when you create the project with the Checkly CLI, the API or the MCP server. To add a DSN to an existing project, open the project's **Errors** tab, go to the **Ingest keys (DSN)** card and select **Create key**. If a project has no working DSN, the **Waiting for the first error** card on its **Errors** tab shows **Create DSN**, which creates a DSN named **Default**.
+Every new project gets a DSN named **Default**, also when you create the project with the Checkly CLI, the API or the MCP server. To add a DSN to an existing project, open the project's **Errors** tab, go to the **Ingest keys (DSN)** card and select **Create key**. If a project has no working DSN, the **Waiting for the first error** card on its **Errors** tab shows **Create DSN**, which creates a new DSN and uses it in the setup steps on the card.
 
 A DSN has the form `https://<key>@rum.checklyhq.com/<number>`. It can only write errors, so it is safe to ship in a browser bundle. Create one key per thing you ship, such as a web bundle, a CI job or a mobile build, so you can rotate them one at a time.
 
@@ -279,7 +279,7 @@ sentry_capture_event(event);
 
 The Go SDK reports only what you capture: call `sentry.CaptureException`, use `defer sentry.Recover()` for panics, or use the integration for your web framework.
 
-The error appears on the **Errors** page within about two minutes. On the project's **Errors** tab, the **Waiting for the first error** card closes by itself within seconds of the first error. The **Errors** page does not refresh while you look at it, so reload it if it is already open. The iOS and macOS SDK sends a crash the next time the app starts. In a command-line tool, call `SentrySDK.flush(timeout: 5)` after the capture, or the program exits before the error is sent. To read stack traces of release builds, [upload source maps or debug files](/detect/errors/source-maps).
+The error appears on the **Errors** page within about two minutes. On the project's **Errors** tab, the **Waiting for the first error** card closes by itself a few seconds after the error arrives. The **Errors** page does not refresh while you look at it, so reload it if it is already open. The iOS and macOS SDK sends a crash the next time the app starts. In a command-line tool, call `SentrySDK.flush(timeout: 5)` after the capture, or the program exits before the error is sent. To read stack traces of release builds, [upload source maps or debug files](/detect/errors/source-maps).
 
 ### If no error arrives
 

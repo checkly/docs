@@ -64,7 +64,7 @@ When nothing would change, the deploy prints `No changes.` and completes without
 Because the plan knows what the project last deployed, it can tell when someone edited a resource in the Checkly web app or through the API since then. In the preview's diff it shows as the live value on the `-` side; `--fail-on-drift` and the [JSON output](#json-output-and-plan-tokens) mark it as changed in Checkly. You have two ways to keep it:
 
 - In a terminal, [update your code](#updating-your-code-with-changes-made-in-checkly) with the edit.
-- In CI, pass `--fail-on-drift` (or set `CHECKLY_FAIL_ON_DRIFT=1`) to fail the deploy instead. It deploys nothing, exits with code `1`, and lists each resource with the properties that changed. A resource deleted in Checkly that the deploy would create again counts too.
+- In CI, pass `--fail-on-drift` (or set `CHECKLY_FAIL_ON_DRIFT=1`) to fail the deploy instead. It deploys nothing, exits with code `1`, and lists each resource with the properties that changed.
 
 `--preview --fail-on-drift` makes a drift check that never deploys. `--dry-run` ignores `--fail-on-drift`. `--no-fail-on-drift` turns the check off for one run.
 
@@ -108,7 +108,8 @@ Not updated · edit these by hand
 ! ApiCheck homepage-api  __checks__/homepage-api.check.ts
     alertChannels.on-call-email  references another resource
 
-Nothing was deployed. Review with `git diff`, then run `npx checkly deploy` again.
+Nothing was deployed.
+Review with `git diff`, then run `npx checkly deploy` again.
 ```
 
 The CLI only writes what it can write without guessing. Anything it can't write is listed under `Not updated · edit these by hand`, with the reason. The most common reasons:

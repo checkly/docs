@@ -156,12 +156,15 @@ A reference to another resource is written the way `checkly import` writes it. A
 
 A change that was also made in your code since the last deploy is written over it, and the output notes it as `replaced a local edit`; a list such as `tags` or `assertions` that your code changed too is left alone instead, since the CLI cannot merge the two. Every change that cannot be written is listed under `Not updated · edit these by hand`, per resource, with its reason; the usual ones are a reference in `alertChannels` or `privateLocations`, a referenced construct that is not exported (the reason names the export to add), declared further down the same file or in a file that imports the edited one, a referenced resource removed in Checkly, a maintenance window linked to a v2 status page or to status pages without affecting any of their services or components, an incident trigger added or removed in Checkly, a secret or a locked variable that Checkly does not return, a script or code bundle, `doubleCheck` (replaced by `retryStrategy`; not listed when the retry strategy itself was written) and `runParallel`, the offset of a whole-minute schedule (Checkly assigns it), a property your code also changed, a helper call holding a variable, a check or a `CheckGroup` on the global alert policy or a group without a policy of its own (remove `alertEscalationPolicy` by hand; nothing is ever removed from your code), a retry strategy, alert policy or assertion this CLI version cannot spell, a helper name your file already uses for something else, a file with no `checkly/constructs` import to add a helper to, options built from a variable or a spread, or a construct the CLI cannot locate in the file (its id is computed, two constructs share it, or it is declared in a module several files import).
 
-The CLI then prints what it wrote in the layout of the plan: a header per resource with its construct, logical ID and file, and under it a diff of the construct's source as it was against as it is now, followed by `~` notes for the names it imported, one per module, and each local edit it replaced.
+The CLI then prints what it wrote in the layout of the plan: a header per resource with its construct, logical ID and file, and under it a diff of the construct's source as it was against as it is now, followed by a `~` note for each local edit it replaced. When it added imports to the file, the diff of the file's import lines comes first, under each resource of that file.
 
 ```text Terminal
 Updated your code · 3 properties in 1 file
 
 ~ ApiCheck homepage-api  __checks__/homepage-api.check.ts
+    import { ApiCheck, Frequency, RetryStrategyBuilder } from 'checkly/constructs'
+  + import { storefrontGroup } from './groups'
+    ⋯
     export const homepageApi = new ApiCheck('homepage-api', {
       name: 'Homepage API',
   -   frequency: Frequency.EVERY_5M,
@@ -174,7 +177,6 @@ Updated your code · 3 properties in 1 file
       request: { url: 'https://example.com', method: 'GET' },
   +   group: storefrontGroup,
     })
-  ~ imported storefrontGroup from './groups'
 
 Not updated · edit these by hand
 

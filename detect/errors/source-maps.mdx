@@ -94,7 +94,7 @@ With `sentry-cli` 2.x, set `SENTRY_EXPERIMENTAL_PROGUARD_CHUNK_UPLOAD=1` for Pro
 sentry-cli debug-files upload app/build/intermediates/merged_native_libs/release/mergeReleaseNativeLibs/out/lib/arm64-v8a/
 ```
 
-**C and C++ with the Native SDK on macOS:** build `sentry-native` with `-DSENTRY_BACKEND=inproc` and upload the dSYM of your binary, as for Apple apps above. Checkly does not accept minidumps, so crashes from the default `crashpad` backend and from the `breakpad` backend do not arrive.
+**C and C++ with the Native SDK on macOS:** build `sentry-native` with `-DSENTRY_BACKEND=inproc` and upload the dSYM of your binary, as for Apple apps above. Checkly does not read minidumps, so crashes from the default `crashpad` backend and from the `breakpad` backend arrive without a stack trace, and debug files cannot resolve them.
 
 **Breakpad symbols:** upload `.sym` files, for example created with Mozilla `dump_syms`:
 
@@ -122,7 +122,7 @@ Set the key as described in [Configure sentry-cli](#configure-sentry-cli): `SENT
 | ProGuard and R8 mappings | Yes |
 | Breakpad symbols (`.sym`) | Yes |
 | Source bundles (`--include-sources`) | No. Checkly accepts the upload but does not show the source lines. |
-| Minidumps | No |
+| Minidumps | No. Checkly accepts the crash but does not read the dump, so it has no stack trace. |
 | Windows PDB and .NET portable PDB | No |
 | Unity IL2CPP and Flutter or Dart symbols | No |
 

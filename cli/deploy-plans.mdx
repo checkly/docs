@@ -84,9 +84,12 @@ When a resource was edited in Checkly, and the edit is on a property the CLI can
 This writes your account's current values into your construct files and exits without deploying. Review the result with `git diff`, then run `checkly deploy` again.
 
 ```text Terminal
-Updated your code · 2 properties in 1 file
+Updated your code · 3 properties in 1 file
 
 ~ ApiCheck homepage-api  __checks__/homepage-api.check.ts
+    import { ApiCheck, Frequency, RetryStrategyBuilder } from 'checkly/constructs'
+  + import { storefrontGroup } from './groups'
+    ⋯
     export const homepageApi = new ApiCheck('homepage-api', {
       name: 'Homepage API',
   -   frequency: Frequency.EVERY_5M,
@@ -96,19 +99,22 @@ Updated your code · 2 properties in 1 file
   -     maxRetries: 2,
   +     maxRetries: 3,
       }),
+      request: { url: 'https://example.com', method: 'GET' },
+  +   group: storefrontGroup,
     })
 
 Not updated · edit these by hand
 
 ! ApiCheck homepage-api  __checks__/homepage-api.check.ts
-    group  references another resource
+    alertChannels.on-call-email  references another resource
 
 Nothing was deployed. Review with `git diff`, then run `npx checkly deploy` again.
 ```
 
 The CLI only writes what it can write without guessing. Anything it can't write is listed under `Not updated · edit these by hand`, with the reason. The most common reasons:
 
-- The value refers to another resource, such as an alert channel, private location or group.
+- The value is a check's or group's `alertChannels` or `privateLocations`.
+- The value refers to a construct that isn't exported. The CLI tells you how to export it.
 - Checkly does not return the value: a secret, a locked variable or an alert channel credential.
 - The value is a script or code bundle.
 - Your code builds the value from a variable, a spread or a computed expression, rather than writing it out.
@@ -117,7 +123,7 @@ The CLI only writes what it can write without guessing. Anything it can't write 
 
 The CLI never removes anything from your code. There is no flag for this choice: it is only offered at the prompt.
 
-Most plain settings of checks, check groups, alert channels, private locations, dashboards, maintenance windows and status pages can be written back. The construct must be declared as `new ApiCheck('logical-id', { … })` in a JavaScript or TypeScript file, with the class imported by name from `checkly/constructs` (or destructured from a top-level `require` of it) and its options written out as an object literal. A property your code does not set yet is added in the file's own style. Nothing else in the file is touched.
+Most plain settings of checks, check groups, alert channels, private locations, dashboards, maintenance windows and status pages can be written back, and so can references to other resources, such as a check's `group`. A reference to a resource your project declares is written as its exported variable, with the import added to your file; any other resource is written as `<Construct>.fromId(…)`. The construct must be declared as `new ApiCheck('logical-id', { … })` in a JavaScript or TypeScript file, with the class imported by name from `checkly/constructs` (or destructured from a top-level `require` of it) and its options written out as an object literal. A property your code does not set yet is added in the file's own style. Apart from the imports it adds, nothing else in the file is touched.
 
 ## The first plan of a project
 

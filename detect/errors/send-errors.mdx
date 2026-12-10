@@ -226,7 +226,7 @@ cc -g main.c -Iinstall/include -Linstall/lib -lsentry -Wl,-rpath,"$PWD/install/l
 
 With `-g`, the compiler also writes `app.dSYM`, the debug file you [upload](/detect/errors/source-maps) for readable stack traces.
 
-The SDK keeps its data in a `.sentry-native` folder in the working directory. Build `sentry-native` with the `inproc` backend to get stack traces. The default `crashpad` backend and the `breakpad` backend send crashes as minidumps. Checkly accepts them but does not read the dump, so these crashes arrive without a stack trace, titled **Native crash**, and all of them from one project and platform go into one error group.
+The SDK keeps its data in a `.sentry-native` folder in the working directory. Only the `inproc` backend gives you stack traces: the default `crashpad` backend and the `breakpad` backend send crashes as minidumps. Checkly accepts them but does not read the dump, so these crashes arrive without a stack trace, titled **Native crash**, and all such crashes from one project and platform go into one error group.
 
 Use the same `release` value when you [upload source maps](/detect/errors/source-maps), so the uploads and the errors of one build are listed under the same release.
 

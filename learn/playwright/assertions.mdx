@@ -110,7 +110,7 @@ await expect.soft(page.getByTestId('cookieBanner')).toBeVisible();
 
 Checkly can use soft assertions as part of [a `degraded` state for Multistep checks](/detect/synthetic-monitoring/multistep-checks/degraded-states). If a check fails soft assertions and there is a call to `markCheckAsDegraded`, the check will be placed in a 'yellow light' category of degraded rather than failing. Instead of categorizing the check as a total failure the 'degraded' state signals that the check encountered issues but still completed execution. Degraded checks have different notification policies. For example: you might have degraded checks report to Slack rather than sending a notification that wakes people up.
 
-This is useful for distinguishing between partial service disruptions and complete outages, offering teams a more precise understanding of performance and reliability. If your Playwright test is running on Checkly, the check will enter a 'degraded' state when you call `markCheckAsDegraded` in its execution and no hard assertion fails. Soft assertion failures without a call to `markCheckAsDegraded` fail the check.
+This is useful for distinguishing between partial service disruptions and complete outages, offering teams a more precise understanding of performance and reliability. If your Playwright test runs as a Checkly Browser or Multistep check, the check will enter a 'degraded' state when you call `markCheckAsDegraded` in its execution and no hard assertion fails. Soft assertion failures without a call to `markCheckAsDegraded` fail the check.
 
 ```ts soft-assertions.spec.ts
 import { test, expect } from '@playwright/test'
@@ -140,7 +140,7 @@ test("SpaceX-API Dragon Capsules & Next Launch", async ({ request }) => {
 })
 ```
 
-<Info>`degraded` using `@checkly/playwright-helpers` states are currently only available for [Multistep checks](/detect/synthetic-monitoring/multistep-checks/overview) and [Browser checks](/detect/synthetic-monitoring/browser-checks/overview).</Info>
+<Info>In [Playwright Check Suites](/detect/synthetic-monitoring/playwright-checks/degraded-state), a failed soft assertion fails the run even when you call `markCheckAsDegraded`.</Info>
 
 In this case if the response has a `200` status code but the API response time is more than 200 milliseconds, the status of this check will be degraded and the slow API response time will be included as a failed step. If the response came back as a non-200 status (indicating an error) then the check would be 'failed,' whether or not `markCheckAsDegraded` was called. You can [configure alert channels](https://www.checklyhq.com/docs/communicate/alerts/channels#managing-alert-channels) to notify you when a check has degraded.
 

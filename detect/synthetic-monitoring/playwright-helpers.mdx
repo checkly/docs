@@ -1,0 +1,68 @@
+---
+title: 'Playwright helpers'
+description: 'Use @checkly/playwright-helpers to mark Browser checks, Multistep checks and Playwright Check Suites as degraded, and to read API response times.'
+sidebarTitle: 'Playwright Helpers'
+canonical: 'https://www.checklyhq.com/docs/detect/synthetic-monitoring/playwright-helpers/'
+---
+
+`@checkly/playwright-helpers` is Checkly's helper library for Playwright-based checks. Use `markCheckAsDegraded` to mark a check as degraded instead of passed. Use `getAPIResponseTime` to read the response time of an API request.
+
+## Availability
+
+| Check type | How you get the library |
+|---|---|
+| [Browser checks](/detect/synthetic-monitoring/browser-checks/overview) and [Multistep checks](/detect/synthetic-monitoring/multistep-checks/overview) | Runtime 2023.09 and later include it. |
+| [Playwright Check Suites](/detect/synthetic-monitoring/playwright-checks/overview) | Install version 1.2.0 or later as a dependency of your project. |
+
+The [runtime specification](/platform/runtimes/runtime-specification) lists the version that each runtime includes.
+
+## Install and import
+
+Install the library in your project:
+
+```bash
+npm install @checkly/playwright-helpers
+```
+
+Browser and Multistep checks use the version that their runtime includes.
+
+<CodeGroup dropdown>
+
+```ts
+import { getAPIResponseTime, markCheckAsDegraded } from '@checkly/playwright-helpers'
+```
+
+```js
+const { getAPIResponseTime, markCheckAsDegraded } = require('@checkly/playwright-helpers')
+```
+
+</CodeGroup>
+
+From version 1.1.0, the library also exports the TypeScript types `APIResponse` and `Timings`.
+
+## `markCheckAsDegraded`
+
+Call `markCheckAsDegraded` to mark the check as degraded.
+
+**Arguments**
+- `reason` String *(optional)*. The reason the check is degraded. It must be shorter than 100 bytes in UTF-8. A reason of 100 bytes or more throws an error.
+
+| Check type | The check is degraded when | The check stays failed when |
+|---|---|---|
+| [Browser checks](/detect/synthetic-monitoring/browser-checks/degraded) and [Multistep checks](/detect/synthetic-monitoring/multistep-checks/degraded-states) | The script calls `markCheckAsDegraded` and the check passes or fails only on soft assertions. | The check times out or a hard assertion fails. |
+| [Playwright Check Suites](/detect/synthetic-monitoring/playwright-checks/degraded-state) | A test calls `markCheckAsDegraded` and no test fails. | A test fails or the run times out. |
+
+In a Playwright Check Suite, each call adds a `Mark check as degraded: <reason>` step and a `checkly-degraded` annotation to the test's result.
+
+## `getAPIResponseTime`
+
+Call `getAPIResponseTime` to get the response time of a Playwright API request in milliseconds. It reads the timings that Checkly's Browser and Multistep runtimes record.
+
+**Arguments**
+- `response` [APIResponse](https://playwright.dev/docs/api/class-apiresponse) *(required)*. A response from a Playwright API request.
+
+The [Multistep checks example](/detect/synthetic-monitoring/multistep-checks/degraded-states#example-of-marking-a-check-as-degraded) compares the response time with a limit in a soft assertion.
+
+<Note>
+`getAPIResponseTime` returns `null` in a Playwright Check Suite. [Measure the time yourself](/detect/synthetic-monitoring/playwright-checks/degraded-state#time-a-request) instead.
+</Note>

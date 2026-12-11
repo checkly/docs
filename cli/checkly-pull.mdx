@@ -92,36 +92,55 @@ The preview shows each construct the pull would change as a diff of its source. 
 ```text Terminal
 Pull preview · Website Monitoring ← account Monitoring as Code
 
-2 properties in 1 file to update
+3 properties in 1 file to update
   - in your code   replaced or removed by this pull
   + in Checkly     written to your code by this pull
 
 ~ ApiCheck homepage-api  __checks__/homepage-api.check.ts
   - import { ApiCheck } from 'checkly/constructs'
-  + import { ApiCheck, Frequency } from 'checkly/constructs'
+  + import { ApiCheck, Frequency, AlertChannel } from 'checkly/constructs'
+    import { onCallEmailAlert } from './alert-channels'
+    import { euLocations } from './private-locations'
     ⋯
     export const homepageApi = new ApiCheck('homepage-api', {
   -   name: 'Homepage API',
   +   name: 'Homepage API (v2)',
       request: { url: 'https://example.com', method: 'GET' },
+      privateLocations: euLocations,
+  -   alertChannels: [onCallEmailAlert],
+  +   alertChannels: [onCallEmailAlert, AlertChannel.fromId(4321)],
   +   frequency: Frequency.EVERY_5M,
     })
 
 Not updated · edit these by hand
 
 ! ApiCheck homepage-api  __checks__/homepage-api.check.ts
-    alertChannels.on-call-email  references another resource
+    privateLocations  privateLocations is not a literal list this tool can edit (the variable euLocations); edit it by hand
 
-This will write 2 properties in 1 file with the values from account "Monitoring as Code"
+This will write 3 properties in 1 file with the values from account "Monitoring as Code"
 
 ? Write these changes to your code? › (y/N)
 ```
 
-The pull writes only what it can write without guessing, the same values the deploy prompt's `Update my code with the changes made in Checkly` choice writes. Anything else is listed under `Not updated · edit these by hand` with the reason, including an alert channel subscription switched off in Checkly. See [Updating your code with changes made in Checkly](/cli/deploy-plans#updating-your-code-with-changes-made-in-checkly) for what can be written. A resource deleted in Checkly, or an alert channel or private location removed from a check there, isn't reported: the pull doesn't list it, and the next deploy creates or adds it again.
+The pull writes only what it can write without guessing, the same values the deploy prompt's `Update my code with the changes made in Checkly` choice writes. Anything else is listed under `Not updated · edit these by hand` with the reason. See [Updating your code with changes made in Checkly](/cli/deploy-plans#updating-your-code-with-changes-made-in-checkly) for what can be written. A resource deleted in Checkly isn't reported: the pull doesn't list it, and the next deploy creates it again.
 
 When nothing was changed in Checkly since the last deploy, the pull says so and writes nothing. A pull can only see changes to resources that have a [baseline](/cli/deploy-plans#the-first-plan-of-a-project) from an earlier planned deploy; it warns about the others.
 
 After a pull, review the result with `git diff`, then run [`checkly deploy`](/cli/checkly-deploy) to record the pulled state as the baseline later plans compare with.
+
+## Alert channels and private locations
+
+A check's or group's `alertChannels` and `privateLocations` are updated one entry at a time. An alert channel subscribed or a private location assigned in Checkly is added to the list, and one removed in Checkly, or an alert channel switched off there, is removed from it. The other entries keep their text and order.
+
+An alert channel or private location your project declares is written as its exported variable, with the import added to your file. Any other is written as `AlertChannel.fromId(…)` or `PrivateLocation.fromId(…)`. A private location your list names by its slug stays a slug.
+
+A check that doesn't set the list gets one, holding what the check has now, including the defaults from your `checkly.config.ts`. From then on a change to those defaults no longer reaches that check; the CLI notes this when it writes the list.
+
+The pull leaves these for you to edit by hand, with the reason:
+
+- A list your code builds from a variable, a spread or a function call, rather than writing it out.
+- Removing an alert channel or private location declared inside the list, such as `new EmailAlertChannel(…)`.
+- An alert channel or private location that your project doesn't declare and Checkly doesn't identify.
 
 ## In CI and coding agents
 

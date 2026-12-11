@@ -13,66 +13,12 @@ To catch errors that are relevant for a degraded scenario you can use soft asser
 
 
 <Info>
-To trigger a degraded state, checks use a helper library, `@checkly/playwright-helpers`, which is included in runtimes `2023.09` and later. 
-The helper library contains two methods, `markCheckAsDegraded` and `getAPIResponseTime`. 
+To mark a check as degraded, call `markCheckAsDegraded` from the [`@checkly/playwright-helpers`](/detect/synthetic-monitoring/playwright-helpers) library. Browser checks on runtime `2023.09` and later include it. The library page shows how to import it and describes `getAPIResponseTime`.
 </Info>
-
-### Installing and Importing
-
-```bash
-npm i @checkly/playwright-helpers
-```
-
-<CodeGroup dropdown>
-
-```ts
-import { getAPIResponseTime, markCheckAsDegraded } from '@checkly/playwright-helpers'
-```
-
-```js
-const { getAPIResponseTime, markCheckAsDegraded } = require('@checkly/playwright-helpers')
-```
-
-</CodeGroup>
-
-### Getting The Request Response Time
-To get the request response time, call `getAPIResponseTime`.
-
-**Usage**
-```ts
-if (getAPIResponseTime(response) > 100) {
-  markCheckAsDegraded('Response was too slow.')
-}
-```
-
-### Marking A Check As Degraded
-To mark a check as degraded, call `markCheckAsDegraded`.
-
-This can be used when:
-- The check is failing with soft assertions, or
-- The check has no failures
-
-<Note>
- If your check is failing due to a timeout or failed non-soft assertion it will be considered failing, even if `markCheckAsDegraded` is called.
-</Note>
-**Usage**
-```ts
-if (foo.length > 100) {
-  markCheckAsDegraded('Foo is too long.')
-}
-```
-
-**Arguments**
-- `reason` String *(optional)*. Logged when the method is called. Used to identify which method caused the degradation.
-
-
-
-**Arguments**
-- `response` [APIResponse](https://playwright.dev/docs/api/class-apiresponse) *(required)*. A response from a Playwright API request.
 
 ### Example of Marking A Check As Degraded
 
-A check is marked as degraded when `markCheckAsDegraded` is called and there are no regular assertions triggered.
+A check is degraded when your script calls `markCheckAsDegraded` and the check passes or fails only on soft assertions. A timeout or a failed hard assertion keeps the check failed, even when your script calls `markCheckAsDegraded`.
 
 In this example we do a simple site navigation and measure the time the test takes. At the end of the check we mark the check as degraded if the duration of the test is too long, or if the site header has changed.
 
@@ -91,14 +37,13 @@ test("Visit Checkly and go to the docs", async ({ page }) => {
   expect(response.status(), 'should respond with correct status code').toBeLessThan(400) // Ensure that the welcome page loaded successfully
   await page.getByRole('link', { name: '/docs' }).click(); // Navigate to the documentation page
 
-  const header = await page.getByText('Get Started');
-  expect.soft(header).toBeTruthy(); // A soft assert example
+  await expect.soft(page.getByText('Get Started')).toBeVisible(); // A soft assert example
 
   const endTime = Date.now(); // Note the time when the test completes
   const duration = endTime - startTime; // Calculate the test duration
 
   if (duration > TEST_DEGRADATION_LIMIT || test.info().errors.length) { // Trigger the degradation if the duration is longer than our set limit, or if the soft assert is triggered.
-    markCheckAsDegraded(`Test duration took longer than ${TEST_DEGRADATION_LIMIT}`);
+    markCheckAsDegraded('The docs took too long to load, or the header changed.');
   }
 })
 ```

@@ -1,0 +1,91 @@
+---
+title: 'Degraded state in Playwright Check Suites'
+description: 'Mark a Playwright Check Suite run as degraded instead of failed with markCheckAsDegraded or a checkly-degraded annotation.'
+sidebarTitle: 'Degraded State'
+tags: ['synthetic-monitoring', 'playwright-checks']
+canonical: 'https://www.checklyhq.com/docs/detect/synthetic-monitoring/playwright-checks/degraded-state/'
+---
+
+Use the degraded state to report a slow or partly working service without failing the check. A degraded run does not affect your check's success ratio like a failed run does. You can [configure alert channels](/communicate/alerts/channels#managing-alert-channels) to notify you when a check is degraded.
+
+<Note>
+Marking a run as degraded currently works for runs in Checkly's public locations.
+</Note>
+
+## When a run is degraded
+
+A run is degraded when no test fails and a test marks the run as degraded with `markCheckAsDegraded` or a `checkly-degraded` annotation. A test is flaky when it fails and then passes on a [retry](https://playwright.dev/docs/test-retries). A run with flaky tests is degraded too. A failed test or a timeout keeps the run failed, even when a test marks it as degraded.
+
+## Mark a run with `markCheckAsDegraded`
+
+Install [`@checkly/playwright-helpers`](/detect/synthetic-monitoring/playwright-helpers) 1.2.0 or later as a dependency of your project:
+
+```bash
+npm install @checkly/playwright-helpers
+```
+
+Call `markCheckAsDegraded` in a test and pass the reason as its argument. The reason must be shorter than 100 bytes in UTF-8. Each call adds a `Mark check as degraded: <reason>` step at the line of the call. Each call also adds a `checkly-degraded` annotation with the reason. You see both in the test's result. The [example](#example) shows a complete test.
+
+## Mark a run with an annotation
+
+You can add the `checkly-degraded` [annotation](https://playwright.dev/docs/test-annotations) yourself instead of calling `markCheckAsDegraded`. It marks the run as degraded the same way, with its `description` as the reason. No step is added.
+
+To add the annotation while the test runs, push it to `test.info().annotations`:
+
+```ts books-catalog.spec.ts
+import { expect, test } from '@playwright/test'
+
+test('books catalog', async ({ request }) => {
+  const response = await request.get('https://danube-web.shop/api/books')
+  await expect(response).toBeOK()
+
+  const books = await response.json()
+  if (books.length < 20) {
+    test.info().annotations.push({ type: 'checkly-degraded', description: 'The catalog returned fewer than 20 books.' })
+  }
+})
+```
+
+To mark the run as degraded every time a test runs, for example for a known issue, set the annotation in the test details:
+
+```ts books-catalog.spec.ts
+import { expect, test } from '@playwright/test'
+
+test('books catalog', {
+  annotation: { type: 'checkly-degraded', description: 'Known issue: the catalog loads slowly.' },
+}, async ({ request }) => {
+  const response = await request.get('https://danube-web.shop/api/books')
+  await expect(response).toBeOK()
+})
+```
+
+## Soft assertions fail the run
+
+A failed soft assertion (`expect.soft`) fails its test in a Playwright Check Suite. The failed test fails the run, even when a test calls `markCheckAsDegraded`. A Browser or Multistep check would be degraded in that case. For a condition that should only degrade the run, check it in an `if` statement and call `markCheckAsDegraded` or add the annotation.
+
+## Time a request
+
+`getAPIResponseTime` returns `null` in a Playwright Check Suite. It reads timings that only Checkly's Browser and Multistep runtimes record. Measure the time yourself instead, for example with `Date.now()` before and after the request.
+
+## Example
+
+This test measures the response time of the books API. It marks the run as degraded when the response takes longer than one second. An error status still fails the run.
+
+```ts books-api.spec.ts
+import { expect, test } from '@playwright/test'
+import { markCheckAsDegraded } from '@checkly/playwright-helpers'
+
+const RESPONSE_TIME_BUDGET_MS = 1000
+
+test('books API responds within budget', async ({ request }) => {
+  const start = Date.now()
+  const response = await request.get('https://danube-web.shop/api/books')
+  const responseTime = Date.now() - start
+
+  await expect(response).toBeOK()
+
+  if (responseTime > RESPONSE_TIME_BUDGET_MS) {
+    markCheckAsDegraded(`GET /api/books took ${responseTime} ms, over the ${RESPONSE_TIME_BUDGET_MS} ms budget.`)
+  }
+})
+```

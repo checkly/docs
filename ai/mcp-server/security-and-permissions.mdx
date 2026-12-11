@@ -45,8 +45,14 @@ API keys are long-lived credentials. Use them when OAuth is unavailable or a wor
 | `checkly:billing:write` | Set and remove the Checkly overage spending limit |
 | `checkly:error-groups:read` | Read your Checkly error groups |
 | `checkly:error-groups:write` | Update your Checkly error groups |
+| `checkly:on-call:read` | Read your on-call schedules, who is on call, alert groups and escalation policies |
+| `checkly:on-call:write` | Respond to alert groups and change on-call overrides |
+| `checkly:response-incidents:read` | Read your incident response incidents and their updates |
+| `checkly:response-incidents:write` | Declare and edit incident response incidents and post updates |
 
 OAuth sessions use the permissions granted by the OAuth flow. API-key sessions receive all permissions listed above except `checkly:account:invite`, so `invite-account-member` is only available with OAuth.
+
+The on-call and incident response write tools act as you, so they need OAuth or a user API key. A service API key can use the on-call and incident response read tools, except `get-my-on-call-status`, but not the write tools.
 
 Tools are filtered from `tools/list` when the MCP session does not include the required permission. Tool calls are also rejected if the session lacks the required permission.
 
@@ -75,6 +81,10 @@ MCP session permissions and account permissions are separate. A session permissi
 | `update-status-page-incident`, `resolve-status-page-incident` | [`incidents:update`](/admin/team-management/permissions) |
 | `get-spending-cap` | [`billing:read`](/admin/team-management/permissions) and [`usage:read`](/admin/team-management/permissions) |
 | `set-spending-cap`, `remove-spending-cap` | [`billing:update`](/admin/team-management/permissions) |
+| `acknowledge-alert-group`, `snooze-alert-group`, `end-alert-group-snooze`, `resolve-alert-group`, `escalate-alert-group`, `page-user-for-alert-group` | [`alerts:respond`](/admin/team-management/permissions) |
+| `create-on-call-override`, `update-on-call-override`, `delete-on-call-override` | [`on-call-schedules:override`](/admin/team-management/permissions) |
+| `create-incident` | [`response-incidents:create`](/admin/team-management/permissions) |
+| `update-incident`, `post-incident-update` | [`response-incidents:update`](/admin/team-management/permissions) |
 
 `invite-account-member` supports Admin, Read & Write, Read & Run, and Read Only invitations. You cannot invite an Owner or assign a [custom role](/admin/team-management/custom-roles) (beta) through this tool.
 
@@ -87,6 +97,7 @@ Some MCP tools create side effects:
 - `trigger-root-cause-analysis` consumes RCA invocation quota.
 - `create-status-page-incident`, `update-status-page-incident`, and `resolve-status-page-incident` can notify subscribers and are not idempotent.
 - Environment variable write tools can create or replace account-level variables and secrets.
+- `escalate-alert-group` and `page-user-for-alert-group` page people right away, and `create-incident` can notify its lead and responders. These tools, `resolve-alert-group`, and the on-call override write tools ask you to confirm first.
 
 Review write tool calls in your MCP client before approving them.
 

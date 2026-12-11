@@ -7,7 +7,7 @@ canonical: 'https://www.checklyhq.com/docs/integrations/observability/coralogix/
 
 Checkly connects to [Coralogix](https://coralogix.com/) in three ways. Each one works on its own.
 
-- **OpenTelemetry tracing**: the results of API checks, Browser checks, Multistep checks, Playwright Check Suites, and URL, DNS, TCP, ICMP, SSL, gRPC and Traceroute monitors arrive in Coralogix as traces.
+- **OpenTelemetry tracing**: each check result arrives in Coralogix as a trace. Heartbeat monitors send none.
 - **RUM**: Browser checks and Multistep checks send Coralogix RUM data labeled `Checkly: true`, so you can compare synthetic and real users.
 - **Alert channel**: your Checkly alert notifications arrive in Coralogix Logs.
 
@@ -47,7 +47,7 @@ Exported spans carry the `checkly.*` attributes documented on the [OTLP page](/i
 | `cx.application.name` | `checkly-<type>-check` |
 | `cx.subsystem.name` | `<type>-check` |
 
-When the Coralogix integration and the generic export on Account settings > Traces are both on, these `cx.*` resource attributes may also reach your generic endpoint from API checks, Browser checks, Multistep checks, and URL, DNS, TCP, ICMP, SSL, gRPC and Traceroute monitors.
+When the Coralogix integration and the generic export on Account settings > Traces are both on, these `cx.*` resource attributes may also reach your generic endpoint from every check type except Playwright Check Suites and Heartbeat monitors.
 
 ### Custom trace header
 

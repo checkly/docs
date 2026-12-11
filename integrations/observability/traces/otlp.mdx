@@ -1,11 +1,11 @@
 ---
 title: 'Export traces to any OpenTelemetry backend'
-description: 'Send the results of API checks, Browser checks, Multistep checks, Playwright Check Suites, and URL, DNS, TCP, ICMP, SSL, gRPC and Traceroute monitors as OpenTelemetry spans to any OTLP/HTTP endpoint.'
+description: 'Send every check result as an OpenTelemetry span to any OTLP/HTTP endpoint.'
 sidebarTitle: 'OTLP (any backend)'
 canonical: 'https://www.checklyhq.com/docs/integrations/observability/traces/otlp/'
 ---
 
-When trace export is on, Checkly sends each check result as one OpenTelemetry span to an OTLP/HTTP endpoint you choose. API checks, Browser checks, Multistep checks, Playwright Check Suites, and URL, DNS, TCP, ICMP, SSL, gRPC and Traceroute monitors take part. Any OpenTelemetry backend or Collector that accepts OTLP/HTTP works. If your application honors the `traceparent` header, its spans join the same trace as the check. Export is account-wide to one endpoint. To reach several backends, send to a Collector and route from there.
+When trace export is on, Checkly sends each check result as one OpenTelemetry span to an OTLP/HTTP endpoint you choose. Heartbeat monitors send none. Any OpenTelemetry backend or Collector that accepts OTLP/HTTP works. If your application honors the `traceparent` header, its spans join the same trace as the check. Export is account-wide to one endpoint. To reach several backends, send to a Collector and route from there.
 
 <Accordion title="Prerequisites">
 - A [plan](https://www.checklyhq.com/pricing/) that includes trace export, otherwise the export settings cannot be saved.
@@ -24,7 +24,7 @@ Open [Account settings > Traces](https://app.checklyhq.com/settings/account/trac
 Enter your backend's OTLP/HTTP traces URL, for example `https://otel.acme.example/v1/traces`. Use an `https` URL that ends in `/v1/traces`. Checkly only checks that the URL is well formed when you save, not the scheme, the path or that the endpoint answers.
 </Step>
 <Step title="Add authentication headers">
-Click **Add header** and enter each header your endpoint expects as a key and a value, for example `Authorization` with `Bearer <token>`. Put credentials in header rows, not in the URL. API checks and URL, DNS, TCP, ICMP, SSL, gRPC and Traceroute monitors drop the URL's query string when they export. Click the lock next to a value to store it as an account secret, which the row then references as `{{NAME}}`. Any value written as `{{NAME}}` is replaced with the matching environment variable or secret when the check runs. Rows with an empty key or value are discarded.
+Click **Add header** and enter each header your endpoint expects as a key and a value, for example `Authorization` with `Bearer <token>`. Put credentials in header rows, not in the URL. API checks and monitors drop the URL's query string when they export. Click the lock next to a value to store it as an account secret, which the row then references as `{{NAME}}`. Any value written as `{{NAME}}` is replaced with the matching environment variable or secret when the check runs. Rows with an empty key or value are discarded.
 </Step>
 </Steps>
 
@@ -53,7 +53,7 @@ Checkly sends one root span per check result, with no child spans. These check t
 
 Every retry sends a span of its own. The `checkly.check.attempt` attribute tells the attempts apart. A run that Checkly shows as cancelled sends no span. This covers a run that was cancelled and a run that Checkly cancelled itself after an error on its own side.
 
-The span is named after the check and has kind `CLIENT`. Its OpenTelemetry status is `ERROR` when the check fails, and `OK` when the check passes or is degraded. The check's verdict is in `checkly.check.status`. Private location agents up to 8.17.0 send `OK` for failed Browser check, Multistep check and Playwright Check Suite runs. Private location agents up to 8.18.0 can send a span with `checkly.check.status` set to `FAILED` for a run that Checkly shows as cancelled. These agents send a span for DNS, TCP, ICMP, SSL, gRPC and Traceroute monitors only on accounts that had early access to those spans.
+The span is named after the check and has kind `CLIENT`. Its OpenTelemetry status is `ERROR` when the check fails, and `OK` when the check passes or is degraded. The check's verdict is in `checkly.check.status`. Private location agents up to 8.17.0 send `OK` for failed Browser check, Multistep check and Playwright Check Suite runs. Private location agents up to 8.18.0 can send a span with `checkly.check.status` set to `FAILED` for a run that Checkly shows as cancelled. These agents send a span for a monitor other than a URL monitor only on accounts that had early access to those spans.
 
 ### Span attributes
 
@@ -144,7 +144,7 @@ A slow or unavailable endpoint can leave gaps in your traces that Checkly does n
 ## Troubleshooting
 
 - **Nothing arrives.** Check that **Enable exporting traces** is on, the URL ends in `/v1/traces`, and the header rows match what your endpoint expects. Confirm the endpoint accepts OTLP/HTTP protobuf, since a gRPC-only receiver on port 4317 receives nothing, allows Checkly's [static IP ranges](/platform/ip-information#static-ip-ranges) or your private location's network, and answers within 5 seconds. Checkly shows no export errors, so read your endpoint's logs and search your backend for the trace ID shown under **Traces** on a recent check result.
-- **Only Browser check and Multistep check spans arrive.** API checks and URL, DNS, TCP, ICMP, SSL, gRPC and Traceroute monitors drop the URL's query string. Move credentials from the URL into a header row.
+- **Only Browser check and Multistep check spans arrive.** API checks and monitors drop the URL's query string. Move credentials from the URL into a header row.
 - **A degraded run has status `OK`.** This is expected. Only a failed run has status `ERROR`. Filter on `checkly.check.status` to find degraded runs.
 - **Two spans have the same `checkly.check.result.id`.** In rare cases, Checkly delivers a run's result twice after an error on its own side. Each delivery sends a span. Keep one span per `checkly.check.result.id`.
 - **A check type you expected is missing.** Only the types in [What is sent](#what-is-sent) export spans.

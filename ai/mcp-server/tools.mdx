@@ -266,9 +266,9 @@ Draft a major status page incident for the API outage and wait for confirmation 
 
 The write tools act as you and need OAuth or a user API key. A service API key can use the read tools, except `get-my-on-call-status`. See [security and permissions](/ai/mcp-server/security-and-permissions#role-checks) for the account permissions each write tool needs.
 
-- `page-user-for-alert-group` pages at most 10 teammates per minute for each person, counted together with pages sent from the web app and the API. Over the limit, the tool says how long to wait and pages nobody.
+- You can send at most 10 pages a minute with `page-user-for-alert-group`, counted together with the pages you send from the web app and the API. Over the limit, the tool says how long to wait and pages nobody.
 - `escalate-alert-group` takes the escalation step you last read with `get-alert-group`. When the escalation has moved on since, the call is refused, so a repeat never pages twice.
-- An override that overlaps another override of the same rotation is refused, unless you ask to replace the overlapping overrides.
+- An override that overlaps another active override of the same rotation is refused, unless you ask to replace the overlapping overrides.
 
 Example prompts:
 
@@ -277,7 +277,7 @@ Who is on call for the Payments schedule right now, and when does the next hando
 ```
 
 ```text title="Prompt" wrap
-Show open P1 alert groups and summarize their timelines, then ask me before acknowledging any of them.
+Show firing P1 alert groups and summarize their timelines, then ask me before acknowledging any of them.
 ```
 
 ```text title="Prompt" wrap
@@ -297,7 +297,7 @@ These tools work with the incidents your team declares and runs, not with status
 | `update-incident` | Write | Change the name, severity, or summary of an incident. Idempotent. |
 | `post-incident-update` | Write | Post an update that sets the incident's status and can say what happened. A `RESOLVED` update resolves the incident, and a later update reopens it. Not idempotent. |
 
-The write tools act as you and need OAuth or a user API key. A service API key can use the read tools.
+The incident tools need a plan that includes incident response. The write tools act as you and need OAuth or a user API key. A service API key can use the read tools.
 
 Example prompts:
 

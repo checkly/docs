@@ -65,6 +65,7 @@ new StatusPage("acme-status", {
   url: "acme-status",
   customDomain: "status.acme.com",
   logo: "https://acme.com/logo.png",
+  logoDark: "https://acme.com/logo-dark.png",
   redirectTo: "https://acme.com",
   favicon: "https://acme.com/favicon.ico",
   defaultTheme: "DARK",
@@ -92,6 +93,7 @@ new StatusPage("acme-status", {
 | `url` | `string` | <Supported label="Required" /> | - | Subdomain under `checkly-status-page.com` (unique across all accounts). Letters, numbers and dashes only |
 | `customDomain` | `string` | <NotSupported label="Not required" /> | - | Custom domain (e.g., `status.example.com`) |
 | `logo` | `string` | <NotSupported label="Not required" /> | - | URL to logo image for the header |
+| `logoDark` | `string` | <NotSupported label="Not required" /> | - | URL to a logo used when the page is in dark mode. Falls back to `logo` when unset |
 | `redirectTo` | `string` | <NotSupported label="Not required" /> | - | URL to redirect when logo is clicked |
 | `favicon` | `string` | <NotSupported label="Not required" /> | - | URL to favicon image |
 | `defaultTheme` | `string` | <NotSupported label="Not required" /> | `'AUTO'` | Theme: `'DARK'` \| `'LIGHT'` \| `'AUTO'` |
@@ -275,6 +277,25 @@ new StatusPage("company-status", {
 ```
 
 **Use cases**: Brand recognition, visual consistency, professional presentation, team identification.
+</ResponseField>
+
+<ResponseField name="logoDark" type="string">
+
+URL to a logo used when the page is in dark mode. Falls back to `logo` when unset.
+
+**Usage:**
+
+{/* typecheck-wrap: StatusPage */}
+```ts highlight={4}
+new StatusPage("company-status", {
+  name: "Company Status",
+  logo: "https://company.com/logo.png",
+  logoDark: "https://company.com/logo-dark.png",
+  /* More options... */
+})
+```
+
+**Use cases**: Legibility on dark backgrounds, brand consistency across themes.
 </ResponseField>
 
 <ResponseField name="redirectTo" type="string">

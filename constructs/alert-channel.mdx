@@ -24,9 +24,6 @@ Configure common alert channel properties:
 | `sendDegraded` | `boolean` | <NotSupported label="Not required" /> | `false` | Send notifications when checks degrade |
 | `sslExpiry` | `boolean` | <NotSupported label="Not required" /> | `false` | Send notifications for SSL certificate expiry |
 | `sslExpiryThreshold` | `number` | <NotSupported label="Not required" /> | `30` | Days before SSL expiry to send notification |
-| `sendErrorGroupCreated` | `boolean` | <NotSupported label="Not required" /> | `true` | Send Errors notifications when a new error group is created. SMS and phone call channels never receive Errors notifications |
-| `sendErrorGroupRegression` | `boolean` | <NotSupported label="Not required" /> | `true` | Send Errors notifications when a resolved error group occurs again |
-| `sendErrorGroupResolved` | `boolean` | <NotSupported label="Not required" /> | See description | Send Errors notifications when an error group is resolved. Defaults to `true` for PagerDuty, Opsgenie, and webhook channels whose Errors template uses `{{ALERT_STATUS}}`, otherwise `false` |
 
 Alert channels are assigned to checks, monitors, and groups by instantiating a class and adding the resulting object to the
 `alertChannels` array:
@@ -51,6 +48,17 @@ new ApiCheck('api-health-check', {
 ```
 
 To assign alert channels to `CheckGroupV2` constructs, you'll also need to set the [`alertEscalationPolicy`](/constructs/check-group-v2#param-alert-escalation-policy) to enable the group alerting override.
+
+## Errors notification properties
+
+Every alert channel except SMS and phone call channels also accepts these properties, which choose the Errors events that
+notify the channel. SMS and phone call channels never receive Errors notifications.
+
+| Property | Type | Required | Default | Description |
+|----------|------|:--------:|---------|-------------|
+| `sendErrorGroupCreated` | `boolean` | <NotSupported label="Not required" /> | `true` | Send Errors notifications when a new error group is created |
+| `sendErrorGroupRegression` | `boolean` | <NotSupported label="Not required" /> | `true` | Send Errors notifications when a resolved error group occurs again |
+| `sendErrorGroupResolved` | `boolean` | <NotSupported label="Not required" /> | See description | Send Errors notifications when an error group is resolved. Defaults to `true` for PagerDuty, Opsgenie, and webhook channels whose Errors template uses `{{ALERT_STATUS}}`, otherwise `false` |
 
 ## Using `fromId()` to reference an existing channel
 

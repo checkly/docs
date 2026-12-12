@@ -1,0 +1,147 @@
+---
+title: 'Alert sources'
+description: 'Send alerts from your checks, Grafana, Datadog or any tool that can post a webhook to Checkly, and page the right people.'
+sidebarTitle: 'Alert sources'
+canonical: 'https://www.checklyhq.com/docs/communicate/incident-response/alert-sources/'
+---
+
+An alert source receives alerts from your Checkly checks or from one of your tools. Each alert that arrives is either opened as a new alert or added to one that is already open. [Routing rules](/communicate/incident-response/routing) then decide who is paged.
+
+Open **Alerts** in the sidebar, under **Communicate**, and pick the **Alert sources** tab.
+
+![The Sources tab with three alert sources](/images/docs/images/incident-response/ir_alert_sources.png)
+
+## Source types
+
+| Type | Use it for |
+| --- | --- |
+| **Checkly** | Your failing checks and missed heartbeats. Built in: every account has one. See [Alerts from your checks](#alerts-from-your-checks). |
+| **Amazon CloudWatch**, **Coralogix**, **Datadog**, **Dynatrace**, **Honeycomb**, **New Relic** | Alerts from that tool. The source's **Settings** tab shows the setup steps for it. |
+| **Grafana / Alertmanager** | Grafana alerting contact points and Prometheus Alertmanager receivers. |
+| **Webhook** | Any other tool that can send a JSON `POST` request. |
+
+## Create an alert source
+
+1. Go to **Alerts** → **Alert sources** and click **New alert source**.
+2. Enter a name.
+3. Under **Details**, pick the **Type**.
+4. Click **Create alert source**.
+
+![Creating an alert source](/images/docs/images/incident-response/ir_new_alert_source.png)
+
+An alert source does not page anyone by itself. Add a [routing rule](/communicate/incident-response/routing) that picks an escalation policy for its alerts. An alert that no routing rule catches is not created.
+
+## Connect your tool
+
+Open the alert source. The **Settings** tab shows the **Alert source URL** and the setup steps for its type.
+
+![The settings of an alert source](/images/docs/images/incident-response/ir_alert_source_settings.png)
+
+The URL is the only credential for the source, so treat it like a password. It is masked by default: click the eye icon to show it, or the copy icon to copy it. If the URL leaks, click **Rotate URL** to replace it. Then update your tool, because the old URL stops working.
+
+### Grafana and Alertmanager
+
+1. In Grafana, add a contact point of type **Webhook**.
+2. Paste the alert source URL as its URL, with method `POST`.
+3. Set **Max alerts** to `100`, so each request stays under the size limit.
+4. Point a notification policy at the contact point.
+
+Alertmanager works the same way: add a webhook receiver with the alert source URL and `max_alerts: 100`.
+
+### Webhook
+
+Send a JSON `POST` request to the alert source URL:
+
+```bash
+curl -X POST '<alert source URL>' \
+  -H 'Content-Type: application/json' \
+  -d '{"title": "Disk almost full", "status": "firing", "dedupeKey": "disk-full-web-01"}'
+```
+
+| Field | Required | What it does |
+| --- | --- | --- |
+| `title` | Yes | The alert title, up to 1024 characters. Send it with `resolved` too. |
+| `status` | Yes | `firing` opens or updates an alert. `resolved` resolves it. Case does not matter. |
+| `dedupeKey` | Yes | Identifies the alert. Use the same key for every update about the same problem, so repeats count as one alert. `dedup_key` works too. |
+| `severity` | No | Sets the alert's [priority](#priority). |
+| `description` | No | More detail about the alert, up to 4096 characters. |
+| `url` | No | A link back to the alert in your tool. |
+| `labels` | No | An object of string keys and values shown on the alert, up to 50. |
+| `groupKey` | No | Alerts with the same key, from any source, with the same escalation policy and Slack channel, join one group. |
+
+The URL answers `202` when it accepts the request. A request it refuses gets `400` with a message that explains why. A title or description over its limit is cut, not refused.
+
+## Priority
+
+Checkly sets each alert's priority from the severity your tool sends. P1 is the most urgent.
+
+| Severity | Priority |
+| --- | --- |
+| `critical`, `sev1`, `p1` | P1 |
+| `error`, `high`, `sev2`, `p2` | P2 |
+| `warning`, `warn`, `sev3`, `p3` | P3 |
+| `minor`, `sev4`, `p4` | P4 |
+| `info`, `low`, `sev5`, `p5` | P5 |
+
+Any other severity leaves the alert without a priority. For Grafana and Alertmanager, add a `severity` label to your alert rules. You can use priority in [routing rules](/communicate/incident-response/routing), or set it there with **Set priority**.
+
+## Send a test alert
+
+Until a source receives its first event, its page shows **Send a test alert**. A test alert follows your routing rules, like any other alert, so it pages whoever a matching rule pages. It shows in **Events** a few seconds later.
+
+The built-in **Checkly** source has no test alert. To test it, make a check fail.
+
+## Alerts from your checks
+
+The built-in **Checkly** source turns your check results into alerts, so your checks can page on-call through your routing rules.
+
+| Check result | Alert |
+| --- | --- |
+| A check fails | Opens an alert with priority P1. |
+| A check is degraded | Opens an alert with priority P3. |
+| A check recovers | Resolves the alert. |
+| A heartbeat is missed, then recovers | Opens an alert, then resolves it. |
+
+- Reminders and SSL certificate expiry alerts do not open alerts.
+- A muted check, or a check in a [maintenance window](/communicate/maintenance-windows/overview) that silences alerts, opens no alert.
+- This source works next to your [alert channels](/communicate/alerts/channels). It never replaces them.
+
+To decide who is paged, add a [routing rule](/communicate/incident-response/routing) with the **Checkly** source. You can narrow it down by monitor, check group, tag, type and alert kind.
+
+The Checkly source has no URL and cannot be renamed or deleted. Its **Rules** tab lists the routing rules that apply to it, in the order they are checked.
+
+To see which rules catch one check, open the check or check group and go to **Retries & Alerting**. The **On-call** card lists the routing rules that catch it, from top to bottom. To add one, click **Add a rule for this check** or **Add a rule for this group**.
+
+## Turn a source off
+
+Under **Status**, switch off **Receiving alerts**. While it is off, the source rejects incoming alerts. Alerts that are already open stay open. Switch it back on to receive alerts again.
+
+Turning off the **Checkly** source stops failing checks and missed heartbeats from opening alerts. Your alert channels keep working.
+
+## Delete an alert source
+
+On the **Settings** tab, go to **Delete alert source** and confirm with **Delete alert source**.
+
+- The URL stops working immediately.
+- The source's alert history stays, under a deleted source.
+- Open alerts do not resolve automatically. Resolve them yourself when appropriate.
+
+## Events
+
+The **Events** tab logs every request the source receives, so you can check that your tool is connected.
+
+![The Events tab of an alert source](/images/docs/images/incident-response/ir_alert_source_events.png)
+
+Filter the log with **Search events**, the **Received** time range and **Outcome**. Click **View** on a row to open the **Request details**, including the raw request.
+
+| Outcome | Meaning |
+| --- | --- |
+| **Received** | The request arrived and is being processed. |
+| **Opened** | The request opened a new alert. |
+| **Updated** | The request repeated an alert that is already open. |
+| **Resolved** | The request resolved an open alert. |
+| **Ignored** | The request was valid but changed nothing, for example a Grafana test notification or an update the alert already received. |
+| **Rejected** | The request was refused, for example because the body is not valid or the source is turned off. |
+| **Error** | Checkly could not process the request. |
+
+After setting up your tool, send a test notification from it and check the **Events** tab for its receipt and outcome.

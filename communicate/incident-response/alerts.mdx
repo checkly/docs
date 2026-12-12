@@ -1,0 +1,101 @@
+---
+title: 'Alerts'
+description: 'See the alerts your alert sources receive, and acknowledge, snooze or resolve them.'
+sidebarTitle: 'Alerts'
+canonical: 'https://www.checklyhq.com/docs/communicate/incident-response/alerts/'
+---
+
+The **Alerts** page lists every alert your [alert sources](/communicate/incident-response/alert-sources) have opened, from your checks and your monitoring tools. From here you acknowledge, snooze and resolve them, and page more people.
+
+Open **Alerts** in the sidebar, under **Communicate**.
+
+![The Alerts list with open alerts](/images/docs/images/incident-response/ir_alerts.png)
+
+## The alert list
+
+Narrow the list with **Search alerts**, the **State** filter (**Open**, **Firing**, **Acknowledged**, **Snoozed**, **Resolved** or **All states**), the **Priority** filter and the source filter. Click **Clear filters** to reset them.
+
+| Column | What it shows |
+| --- | --- |
+| **State** | Where the alert is in its lifecycle. See [States](#states). |
+| **Priority** | P1 to P5, set from the severity the source sent or by a [routing rule](/communicate/incident-response/routing#actions). |
+| **Alert / source** | The alert title and the alert source it came from. |
+| **Acknowledged by** | Who acknowledged the alert. |
+| **Last fired** | When the source last sent this alert as firing. |
+| **Incident** | The [incident](/communicate/incident-response/incidents) the alert is linked to, if any. |
+
+If no routing rule pages anyone yet, the page shows **Nobody is paged yet** with a **Turn on paging** button.
+
+Related alerts are grouped into one row, for example alerts that share a `groupKey` or a check group.
+
+### Act on several alerts
+
+Select alerts with their checkboxes to **Acknowledge**, **Snooze** or **Resolve** them together, to **Declare incident**, or to **Add to incident**.
+
+## States
+
+| State | Meaning |
+| --- | --- |
+| **Firing** | The alert is open and nobody has acknowledged it. Its escalation policy keeps paging. |
+| **Acknowledged** | Someone is working on it. Paging stops. |
+| **Snoozed** | Notifications are paused until the snooze ends. The list shows the time left. |
+| **Resolved** | The alert is closed. |
+
+## Acknowledge an alert
+
+Click **Acknowledge** on a firing alert, or open the row's menu and click **Acknowledge**. This stops the escalation policy, so nobody else is paged for the alert.
+
+## Snooze an alert
+
+Snoozing pauses notifications for an alert for a while.
+
+1. Open the row's menu and click **Snooze**.
+2. Choose how long: **1 hour**, **4 hours** or **1 day**.
+3. Click **Snooze**.
+
+![The Snooze alert dialog](/images/docs/images/incident-response/ir_snooze_alert.png)
+
+Later occurrences of the alert do not end the snooze. When the snooze ends, the alert's escalation policy resumes.
+
+To change a snooze, open the row's menu:
+
+- **Extend snooze** adds to the time left, up to 7 days from now.
+- **End snooze** ends it right away.
+
+## Resolve an alert
+
+Click **Resolve** on an acknowledged or snoozed alert, or open the row's menu and click **Resolve**. Confirm with **Resolve alert**.
+
+Resolving is final. If the source sends the alert as firing again later, a new alert opens.
+
+Alerts also resolve on their own when the source sends a resolved status for them.
+
+## Alert details
+
+Open the row's menu and click **View details** to open the alert page. It shows the team that owns the alert and the escalation policy it was routed to.
+
+| Tab | What it shows |
+| --- | --- |
+| **Details** | The alert and what its source sent. When several alerts are grouped, this tab is **Alerts** and lists each of them. |
+| **Timeline** | Everything that happened: who was paged, how, and who acknowledged or resolved it. |
+
+The page header has **Acknowledge**, **Resolve** and **Page someone**. The **More** menu holds **Snooze** and **Declare incident**.
+
+If nobody was paged, the page says so: no routing rule with an escalation policy matched when the alert opened.
+
+![An alert page with its header actions, Details tab and Escalation panel](/images/docs/images/incident-response/ir_alert_details.png)
+
+### Escalation
+
+The **Escalation** panel shows the steps of the escalation policy and where the alert is. Click **Escalate now** to page the next step right away, without waiting for its delay.
+
+### Page someone
+
+To pull in a person the escalation policy does not reach:
+
+1. Click **Page someone**.
+2. Pick the **Person**.
+3. Optionally, add a **Note** that says what you need from them.
+4. Click **Page**.
+
+They are paged through their own [notification settings](/communicate/on-call/notification-settings) until they acknowledge, or the alert resolves or is snoozed. While an alert is snoozed, nobody can be paged for it. The people you paged are listed under **Also paged**, with their status: **Paging**, **Acknowledged** or **Stopped**.

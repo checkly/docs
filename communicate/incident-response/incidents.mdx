@@ -1,0 +1,128 @@
+---
+title: 'Incidents'
+description: 'Declare an internal incident, set its severity, lead and responders, post updates, link alerts and resolve it.'
+sidebarTitle: 'Incidents'
+canonical: 'https://www.checklyhq.com/docs/communicate/incident-response/incidents/'
+---
+
+An internal incident tracks your team's response to a problem: who leads it, who helps, what you know so far and which alerts belong to it. Only your team sees it. To tell your customers, publish it to a [status page](/communicate/status-pages/incidents).
+
+Open **Incidents** in the sidebar, under **Communicate**. The list holds the incidents your team declared and the incidents on your status pages. If your account also has status pages, use the **Visibility** filter to show only **Internal** or **Public** ones.
+
+## Declare an incident
+
+1. On **Incidents**, click **Declare incident**.
+2. If the dialog asks for an **Incident type**, pick **Internal**.
+3. Enter a **Name**, for example "Checkout is failing for some customers".
+4. Pick the **Severity**: **Critical**, **Major**, **Medium** or **Minor**.
+5. Optionally, pick a **Lead** and **Responders**, and write a **Summary** of what is happening and who is affected.
+6. Optionally, under **First update**, pick a status and write a **Message**.
+7. Click **Declare incident**.
+
+You can also declare an incident from alerts. On the [Alerts](/communicate/incident-response/alerts) page, select alerts and click **Declare incident**, or use **Declare incident** on an alert page. The alerts are linked to the incident you declare.
+
+## The incident page
+
+| Tab | What it shows |
+| --- | --- |
+| **Overview** | The status, the **Summary**, the **Details** (severity, lead, other responders, start and end) and the **Updates**. |
+| **Alerts** | The alerts linked to the incident. |
+| **Timeline** | Everything that happened, newest first: updates, status changes, alerts linked and unlinked, responders added and removed. |
+
+Change the severity, lead and responders under **Details**. When you add someone as lead or responder, Checkly tells them in Slack, or by email when Slack cannot reach them. This is a message, not a page. Click **Edit summary** to change the summary. To rename the incident, edit its name at the top of the page.
+
+## Post an update
+
+The status moves through **Investigating**, **Identified**, **Monitoring** and **Resolved**.
+
+1. On **Overview**, pick a status. Pick the current one to post an update without changing it.
+2. Optionally, write a **Message**.
+3. Click **Save update**.
+
+Each update shows under **Updates**. Open an update's menu to edit or delete it. Deleting an update gives the incident the status of the newest update that is left.
+
+If the incident is on a status page, select **Also post to status page** and click **Save and share publicly**. You review the public update before it goes out.
+
+## Link alerts
+
+- On the **Alerts** tab, click **Link alerts**, select the alerts and click **Link alerts**.
+- On the **Alerts** page, select alerts and click **Add to incident**, then pick an ongoing or resolved incident.
+
+From the **Alerts** tab you can acknowledge, resolve or unlink each alert. Unlinking only removes the alert from the incident; the alert stays as it is.
+
+## Publish to a status page
+
+Click **Publish to status page** to show the incident to your customers.
+
+1. Pick the **Status page**.
+2. Enter the public **Name**.
+3. Pick the **Affected components** and the impact on each.
+4. Check the **Updates**. They were written for your team, so edit each one, or click **Leave out**, before customers read it.
+5. Optionally, select **Notify subscribers** to send the newest update to the status page's subscribers.
+6. Click **Publish to status page**.
+
+Nothing is public until you publish. Then click **Manage public incident** to open it on the status page.
+
+An incident is published to one status page. After that, the public incident stands on its own: editing or deleting the internal incident does not change it. Share later updates with **Also post to status page**.
+
+## Resolve an incident
+
+Post an update with the status **Resolved**. If the incident is on a status page, Checkly asks whether to resolve the status page incident too.
+
+## Delete an incident
+
+Open the incident's actions menu and click **Delete incident**. Its updates, timeline and alert links are deleted too. The alerts themselves stay.
+
+{/* Depends on checkly/monorepo PR #7547 (Slack channel per incident). Remove this line when it merges. */}
+## Slack channel
+
+Give an incident its own Slack channel, so the people working on it talk in one place. This needs the Checkly Slack app connected under **Integrations**.
+
+- When you declare, pick a **Slack channel**: **Create a new channel**, **Link an existing channel** (a public one), or **No channel**.
+- On the incident page, the Slack card lets you **Create channel** or **Link channel** later, and **Remove from incident**.
+- Changes to the incident post to the channel.
+- When the incident is resolved, Checkly can offer to **Archive channel** for channels it created.
+
+If Slack cannot set up the channel, the incident is still declared. Retry from the incident page.
+
+### Incident settings
+
+On **Incidents**, click **Settings** to set what applies to every incident on the account:
+
+| Setting | What it does |
+| --- | --- |
+| **What posts to the incident channel** | **Every change**, or **Updates and status changes only**. |
+| **Announcement channel** | A short message posts here when an incident is declared. |
+| **Create a Slack channel for new incidents by default** | Preselects a new channel when you declare. |
+| **Offer to archive the channel when the incident resolves** | Only for channels Checkly created. |
+| **Always added to incident channels** | **People** and **Slack user groups** who join every new incident channel, next to the responders. |
+
+{/* Depends on checkly/monorepo PR #7849 (declare an incident from Slack). Remove this line when it merges. */}
+## Declare from Slack
+
+In Slack, type `/checkly incident`. A **Declare an incident** form opens:
+
+1. If several Checkly accounts are connected to the workspace, pick the **Account**.
+2. Enter a **Name**.
+3. Pick the **Severity**. **Medium** is preselected.
+4. Optionally, write a **Summary**.
+5. Click **Declare**.
+
+You become the lead. Checkly replies with a link to the incident, visible only to you. Whether a Slack channel is created follows your [incident settings](#incident-settings).
+
+To declare from Slack, your Slack email must match exactly one Checkly user, and your role must be allowed to declare incidents.
+
+{/* Depends on checkly/monorepo PR #7591 (quiet mode). Remove this line when it merges. */}
+## Quiet mode
+
+During a large outage, the same problem can fire many alerts and page people again and again. Quiet mode adds new alerts like the ones in the incident to it, and pages nobody for them. Alerts already in the incident keep paging as before.
+
+1. Link at least one alert to the incident.
+2. Click **Quiet mode**.
+3. Check what it **Keeps quiet**: every alert from the alert sources of the linked alerts, or, for alerts from your checks, only those checks.
+4. Choose **For how long**: **1 hour**, **4 hours**, **12 hours** or **Until the incident is resolved**.
+5. Click **Turn on quiet mode**.
+
+Quiet mode ends after 24 hours at the latest, and always when the incident is resolved. Alerts it added show **Quieted**. If one does not belong to the incident, mark it **Not related**: it leaves the incident and pages if it still fires.
+
+Click **Turn off** on the banner to end quiet mode early. Alerts it kept quiet page then if they still fire.

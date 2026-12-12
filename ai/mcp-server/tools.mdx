@@ -235,6 +235,80 @@ Show open status page incidents and summarize their latest updates.
 Draft a major status page incident for the API outage and wait for confirmation before notifying subscribers.
 ```
 
+## On-call and alert tools
+
+| Tool | Type | Description |
+| --- | --- | --- |
+| `list-on-call-schedules` | Read | List on-call schedules with their team, time zone, and rotations. Search by schedule or team name. |
+| `get-on-call-schedule` | Read | Return one on-call schedule with every rotation, its members in turn order, and its current and upcoming settings. |
+| `list-on-call-rotation-settings` | Read | List the settings of one rotation over time: members, handoff interval, time zone, and active hours. |
+| `list-who-is-on-call` | Read | List who is on call right now on each schedule, and when that next changes. |
+| `get-who-is-on-call` | Read | Return who is on call right now on one schedule, and when that next changes. |
+| `get-my-on-call-status` | Read | Return whether you are on call right now, on which schedules and rotations, and when each shift ends. Needs OAuth or a user API key. |
+| `list-on-call-shifts` | Read | List who is on call when, shift by shift, for one schedule between `from` and `until`, overrides included. The window spans at most 90 days. |
+| `list-on-call-overrides` | Read | List the overrides of one schedule: who covers whose shifts and when, cancelled ones included. |
+| `create-on-call-override` | Write | Put a teammate on call in place of whoever the schedule has, for one rotation or every rotation of the schedule. Asks you to confirm. Not idempotent. |
+| `update-on-call-override` | Write | Change the start, the end, or the teammate of an override. An override that already started is cancelled and continues as a new override. Asks you to confirm. |
+| `delete-on-call-override` | Write | Cancel an override, so the schedule decides who is on call again. Asks you to confirm. |
+| `list-escalation-policies` | Read | List escalation policies with their team and number of steps. |
+| `get-escalation-policy` | Read | Return one escalation policy with its steps in order, and who each step pages: people, on-call schedules, or teams. |
+| `list-alert-groups` | Read | List alert groups, related alerts grouped into one thing to respond to, with their state and priority. Filter by state, priority, alert source, snooze, or text. |
+| `get-alert-group` | Read | Return one alert group with its state, priority, and where its escalation stands. |
+| `list-alert-group-alerts` | Read | List the alerts of one alert group. Filter by state. |
+| `get-alert` | Read | Return one alert with its state and the details its alert source sent. |
+| `list-alert-group-timeline` | Read | List what happened to an alert group, such as alerts firing, acknowledgements, and pages sent. |
+| `acknowledge-alert-group` | Write | Acknowledge an alert group as you, which stops its escalation. |
+| `snooze-alert-group` | Write | Snooze an alert group until a time you choose, or extend the current snooze. Its escalation pauses until then. |
+| `end-alert-group-snooze` | Write | End the snooze of an alert group, so its escalation goes on. |
+| `resolve-alert-group` | Write | Resolve an alert group and every alert still firing in it. It cannot be reopened. Asks you to confirm. |
+| `escalate-alert-group` | Write | Page the next step of the alert group's escalation now. Asks you to confirm. |
+| `page-user-for-alert-group` | Write | Page a teammate about an alert group, the way their notification rules say, such as a call, a text, or a push. Asks you to confirm. Not idempotent. |
+
+The write tools act as you and need OAuth or a user API key. A service API key can use the read tools, except `get-my-on-call-status`. See [security and permissions](/ai/mcp-server/security-and-permissions#role-checks) for the account permissions each write tool needs.
+
+- You can send at most 10 pages a minute with `page-user-for-alert-group`, counted together with the pages you send from the web app and the API. Over the limit, the tool says how long to wait and pages nobody.
+- `escalate-alert-group` takes the escalation step you last read with `get-alert-group`. When the escalation has moved on since, the call is refused, so a repeat never pages twice.
+- An override that overlaps another active override of the same rotation is refused, unless you ask to replace the overlapping overrides.
+
+Example prompts:
+
+```text title="Prompt" wrap
+Who is on call for the Payments schedule right now, and when does the next handoff happen?
+```
+
+```text title="Prompt" wrap
+Show firing P1 alert groups and summarize their timelines, then ask me before acknowledging any of them.
+```
+
+```text title="Prompt" wrap
+Cover my on-call shifts on the Platform schedule next Friday with Alex.
+```
+
+## Incident response tools
+
+These tools work with the incidents your team declares and runs, not with status page incidents. For those, see [incident tools](#incident-tools).
+
+| Tool | Type | Description |
+| --- | --- | --- |
+| `list-incidents` | Read | List incidents newest first, with their severity, status, and lead. Filter by state, by when they were declared, or by a linked alert group. |
+| `get-incident` | Read | Return one incident with its summary, responders, and newest update. |
+| `list-incident-updates` | Read | List the updates of one incident, newest first. |
+| `create-incident` | Write | Declare an incident with a name and a severity, and optionally a summary, a first update, a lead, responders, and alert groups to link. Can notify the lead and responders by email or Slack. Asks you to confirm. Not idempotent. |
+| `update-incident` | Write | Change the name, severity, or summary of an incident. Idempotent. |
+| `post-incident-update` | Write | Post an update that sets the incident's status and can say what happened. A `RESOLVED` update resolves the incident, and a later update reopens it. Not idempotent. |
+
+The incident tools need a plan that includes incident response. The write tools act as you and need OAuth or a user API key. A service API key can use the read tools.
+
+Example prompts:
+
+```text title="Prompt" wrap
+List open incidents and summarize the latest update of each.
+```
+
+```text title="Prompt" wrap
+Declare a major incident for the checkout outage, link the open checkout alert group, and make me the lead.
+```
+
 ## Billing tools
 
 | Tool | Type | Description |

@@ -35,10 +35,13 @@ New accounts start with two rules, **Failed and degraded checks** for the Checkl
 
 An alert matches when it meets every condition of one source. Add more sources with **Add source**: the rule matches an alert from any of them.
 
+To match an alert that meets only one of a source's conditions, choose **matches any condition** instead of **all conditions**. The alert's source, kind and arrival time must still match. You can choose once a source has two conditions, not counting **Kind** and **Alert kind**.
+
 | Condition | Options |
 | --- | --- |
 | **Sources** | **Any source** takes alerts from Checkly and every connected tool. Or pick one [alert source](/communicate/incident-response/alert-sources). |
 | **Priority** | For sources other than Checkly: the [priorities](/communicate/incident-response/alert-sources#priority) you choose, P1 to P5. |
+| **Label** | For sources other than Checkly: a label name, then **is one of** or **is not one of** up to 20 values. Values match exactly, including case. **is not one of** also matches an alert without the label. |
 | **Arrives** | **At any time**, **During working hours**, **Outside working hours** or **Custom times**. |
 
 ### Conditions on Checkly alerts
@@ -74,6 +77,17 @@ Under **Then**, each action is optional.
 | **Escalation policy** | The policy that pages people. Without one, the alert is recorded and nobody is paged. |
 | **Slack channel** | New alerts post their card in this channel. For a private channel, invite the Checkly app to it first. |
 | **Set priority** | Gives the alert this priority. Leave it empty to keep the alert's own priority. Failed monitors are P1, degraded monitors are P3. |
+
+## Import an alert channel
+
+If your checks page through Opsgenie, PagerDuty or a webhook to another paging tool today, you can move them to Checkly On-call.
+
+1. On **Routing rules**, open **Import from another paging tool**. It lists the alert channels you can import. You can also click **Import** on the alert channel's own page.
+2. Click **Import**. A new routing rule opens with the channel's monitors and check groups already filled in.
+3. Pick the **Escalation policy** and click **Create routing rule**.
+4. Once Checkly On-call pages the right people, turn off the alert channel's "a check fails", "a check degrades" and "a check recovers" notifications, then delete the channel when nothing else uses it.
+
+Nothing is saved until you create the rule. A monitor or group that another rule already takes is left out, and the page tells you which ones.
 
 ## Order, edit and delete rules
 

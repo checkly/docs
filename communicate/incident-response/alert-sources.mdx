@@ -17,7 +17,8 @@ Open **Alerts** in the sidebar, under **Communicate**, and pick the **Alert sour
 | --- | --- |
 | **Checkly** | Your failing checks and missed heartbeats. Built in: every account has one. See [Alerts from your checks](#alerts-from-your-checks). |
 | **Amazon CloudWatch**, **Coralogix**, **Datadog**, **Dynatrace**, **Honeycomb**, **New Relic** | Alerts from that tool. The source's **Settings** tab shows the setup steps for it. |
-| **Grafana / Alertmanager** | Grafana alerting contact points and Prometheus Alertmanager receivers. |
+| **Grafana** | Grafana alerting contact points. |
+| **Prometheus Alertmanager** | Alertmanager receivers. |
 | **Webhook** | Any other tool that can send a JSON `POST` request. |
 
 ## Create an alert source
@@ -39,14 +40,29 @@ Open the alert source. The **Settings** tab shows the **Alert source URL** and t
 
 The URL is the only credential for the source, so treat it like a password. It is masked by default: click the eye icon to show it, or the copy icon to copy it. If the URL leaks, click **Rotate URL** to replace it. Then update your tool, because the old URL stops working.
 
-### Grafana and Alertmanager
+### Grafana
 
 1. In Grafana, add a contact point of type **Webhook**.
 2. Paste the alert source URL as its URL, with method `POST`.
 3. Set **Max alerts** to `100`, so each request stays under the size limit.
 4. Point a notification policy at the contact point.
 
-Alertmanager works the same way: add a webhook receiver with the alert source URL and `max_alerts: 100`.
+### Prometheus Alertmanager
+
+1. In `alertmanager.yml`, add a receiver with a `webhook_configs` entry that holds the alert source URL:
+
+   ```yaml
+   receivers:
+     - name: checkly
+       webhook_configs:
+         - url: <alert source URL>
+           send_resolved: true
+           max_alerts: 100
+   ```
+
+2. Keep `send_resolved: true`, or alerts never resolve in Checkly. Keep `max_alerts: 100`: Checkly refuses a notification with more than 100 alerts.
+3. Point a route at the receiver and reload Alertmanager. If several clusters send to Checkly, add a label that names the cluster to `group_by`, so their alerts stay apart.
+4. On kube-prometheus-stack, route the **Watchdog** alert to another receiver. It fires all the time by design, so it would stay open in Checkly.
 
 ### Webhook
 
@@ -83,7 +99,7 @@ Checkly sets each alert's priority from the severity your tool sends. P1 is the 
 | `minor`, `sev4`, `p4` | P4 |
 | `info`, `low`, `sev5`, `p5` | P5 |
 
-Any other severity leaves the alert without a priority. For Grafana and Alertmanager, add a `severity` label to your alert rules. You can use priority in [routing rules](/communicate/incident-response/routing), or set it there with **Set priority**.
+Any other severity leaves the alert without a priority. For Grafana and Prometheus Alertmanager, add a `severity` label to your alert rules. You can use priority in [routing rules](/communicate/incident-response/routing), or set it there with **Set priority**.
 
 ## Send a test alert
 

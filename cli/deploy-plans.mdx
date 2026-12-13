@@ -63,7 +63,7 @@ When nothing would change, the deploy prints `No changes.` and completes without
 
 Because the plan knows what the project last deployed, it can tell when someone edited a resource in the Checkly web app or through the API since then. In the preview's diff it shows as the live value on the `-` side; `--fail-on-drift` and the [JSON output](#json-output-and-plan-tokens) mark it as changed in Checkly. You have two ways to keep it:
 
-- In a terminal, [update your code](#updating-your-code-with-changes-made-in-checkly) with the edit.
+- [Update your code](#updating-your-code-with-changes-made-in-checkly) with the edit: run [`checkly pull`](/cli/checkly-pull), or choose it at the deploy prompt.
 - In CI, pass `--fail-on-drift` (or set `CHECKLY_FAIL_ON_DRIFT=1`) to fail the deploy instead. It deploys nothing, exits with code `1`, and lists each resource with the properties that changed.
 
 `--preview --fail-on-drift` makes a drift check that never deploys. `--dry-run` ignores `--fail-on-drift`. `--no-fail-on-drift` turns the check off for one run.
@@ -122,7 +122,7 @@ The CLI only writes what it can write without guessing. Anything it can't write 
 - The construct is declared in a module that several files import, as alert channels often are.
 - Your code changed the same list, such as `tags` or `assertions`, since the last deploy. A single value your code changed is overwritten instead, and noted as `replaced a local edit`.
 
-The CLI never removes anything from your code. There is no flag for this choice: it is only offered at the prompt.
+The CLI never removes anything from your code. [`checkly pull`](/cli/checkly-pull) writes the same changes as a command of its own, which also works in CI and for AI agents.
 
 Most plain settings of checks, check groups, alert channels, private locations, dashboards, maintenance windows and status pages can be written back, and so can references to other resources, such as a check's `group`. A reference to a resource your project declares is written as its exported variable, with the import added to your file; any other resource is written as `<Construct>.fromId(…)`. The construct must be declared as `new ApiCheck('logical-id', { … })` in a JavaScript or TypeScript file, with the class imported by name from `checkly/constructs` (or destructured from a top-level `require` of it) and its options written out as an object literal. A property your code does not set yet is added in the file's own style. Apart from the imports it adds, nothing else in the file is touched.
 

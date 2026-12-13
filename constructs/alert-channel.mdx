@@ -49,6 +49,17 @@ new ApiCheck('api-health-check', {
 
 To assign alert channels to `CheckGroupV2` constructs, you'll also need to set the [`alertEscalationPolicy`](/constructs/check-group-v2#param-alert-escalation-policy) to enable the group alerting override.
 
+## Errors notification properties
+
+Every alert channel except SMS and phone call channels also accepts these properties, which choose the Errors events that
+notify the channel. SMS and phone call channels never receive Errors notifications.
+
+| Property | Type | Required | Default | Description |
+|----------|------|:--------:|---------|-------------|
+| `sendErrorGroupCreated` | `boolean` | <NotSupported label="Not required" /> | `true` | Send Errors notifications when a new error group is created |
+| `sendErrorGroupRegression` | `boolean` | <NotSupported label="Not required" /> | `true` | Send Errors notifications when a resolved error group occurs again |
+| `sendErrorGroupResolved` | `boolean` | <NotSupported label="Not required" /> | See description | Send Errors notifications when an error group the channel was notified about is resolved. Defaults to `true` for PagerDuty, Opsgenie, and webhook channels whose Errors template uses `{{ALERT_STATUS}}`, otherwise `false` |
+
 ## Using `fromId()` to reference an existing channel
 
 If you have an existing alert channel that was created outside of your CLI project, you can reference it using the `fromId()` method on any `AlertChannel` class:

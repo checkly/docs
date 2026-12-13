@@ -14,64 +14,12 @@ To catch errors that are relevant for a degraded scenario you can use soft asser
 
 
 <Info>
-To trigger a degraded state, checks use a helper library, `@checkly/playwright-helpers`, which is included in runtimes `2023.09` and later. 
-The helper library contains two methods, `markCheckAsDegraded` and `getAPIResponseTime`. 
+To mark a check as degraded, call `markCheckAsDegraded` from the [`@checkly/playwright-helpers`](/detect/synthetic-monitoring/playwright-helpers) library. Multistep checks on runtime `2023.09` and later include it. The library page shows how to import it and describes `getAPIResponseTime`.
 </Info>
-
-### Installing and Importing
-
-```bash
-npm i @checkly/playwright-helpers
-```
-
-<CodeGroup dropdown>
-
-```ts
-import { getAPIResponseTime, markCheckAsDegraded } from '@checkly/playwright-helpers'
-```
-
-```js
-const { getAPIResponseTime, markCheckAsDegraded } = require('@checkly/playwright-helpers')
-```
-
-</CodeGroup>
-
-### Getting The Request Response Time
-To get the request response time, call `getAPIResponseTime`.
-
-**Usage**
-```ts
-if (getAPIResponseTime(response) > 100) {
-  markCheckAsDegraded('Response was too slow.')
-}
-```
-
-**Arguments**
-- `response` [APIResponse](https://playwright.dev/docs/api/class-apiresponse) *(required)*. A response from a Playwright API request.
-
-### Marking A Check As Degraded
-To mark a check as degraded, call `markCheckAsDegraded`.
-
-This can be used when:
-- The check is failing with soft assertions, or
-- The check has no failures
-
-<Note>
- If your check is failing due to a timeout or failed non-soft assertion it will be considered failing, even if `markCheckAsDegraded` is called.
-</Note>
-**Usage**
-```ts
-if (foo.length > 100) {
-  markCheckAsDegraded('Foo is too long.')
-}
-```
-
-**Arguments**
-- `reason` String *(optional)*. Logged when the method is called. Used to identify which method caused the degradation.
 
 ### Example of Marking A Check As Degraded
 
-A check is marked as degraded when `markCheckAsDegraded` is called and there are no regular assertions triggered.
+A check is degraded when your script calls `markCheckAsDegraded` and the check passes or fails only on soft assertions. A timeout or a failed hard assertion keeps the check failed, even when your script calls `markCheckAsDegraded`.
 
 In this example we trigger a soft assertion if the API response time is too slow. We can get the response time by calling `getAPIResponseTime` with the request response as the parameter. At the end of the check we mark the check as degraded if any errors have been triggered during the test.
 

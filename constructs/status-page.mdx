@@ -331,6 +331,26 @@ new StatusPage("company-status", {
 **Use cases**: User preference accommodation, brand consistency, accessibility, professional appearance.
 </ResponseField>
 
+## Referencing an existing page
+
+Use `StatusPage.fromId()` to show a maintenance window declared in code on an existing v2 page, without managing the page itself. Like the page, the reference is deprecated:
+
+```ts
+import { MaintenanceWindow, StatusPage, StatusPageService } from "checkly/constructs"
+
+new MaintenanceWindow("database-upgrade", {
+  name: "Database upgrade",
+  tags: ["database"],
+  startsAt: new Date("2027-01-16T22:00:00.000Z"),
+  endsAt: new Date("2027-01-17T00:00:00.000Z"),
+  statusPageVisibility: {
+    enabled: true,
+    statusPages: [StatusPage.fromId("2fbb3ec1-0d32-4e1e-964a-9f4823502e2f")],
+    services: [StatusPageService.fromId("8c6e1b2a-4f3d-4b7e-9a1c-5d2e3f4a6b7c")],
+  },
+})
+```
+
 ## Examples
 
 <CodeGroup>

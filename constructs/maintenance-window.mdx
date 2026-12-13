@@ -407,7 +407,7 @@ new MaintenanceWindow("database-upgrade", {
 |-----------|------|---------|-------------|
 | `enabled` | `boolean` | `false` | Show the window on its linked status pages. Apart from the linked pages, services and components, the settings below only take effect when this is `true` |
 | `severity` | `string` | - | Severity shown on the status pages: `'MINOR'` \| `'MEDIUM'` \| `'MAJOR'` \| `'CRITICAL'` |
-| `statusPages` | `Array<StatusPageV3 \| StatusPageV3Ref>` | `[]` | Status pages the window is linked to, declared in the project or referenced with `StatusPageV3.fromId()`. Each linked page needs an entry in `componentConfigs`, or `services` or `affectAllServices` if the page has services |
+| `statusPages` | `Array<StatusPageV3 \| StatusPageV3Ref \| StatusPage \| StatusPageRef>` | `[]` | Status pages the window is linked to, declared in the project or referenced with `StatusPageV3.fromId()` (or `StatusPage.fromId()` for a deprecated v2 page). Each linked page needs an entry in `componentConfigs`, or `services` or `affectAllServices` if the page has services |
 | `componentConfigs` | `object[]` | `[]` | Affected components of each linked page. See below |
 | `services` | `Array<StatusPageService \| StatusPageServiceRef>` | `[]` | Affected status page services, such as those of a page migrated from v2, declared in the project or referenced with `StatusPageService.fromId()` |
 | `affectAllServices` | `boolean` | `false` | Affect every service of the linked pages that have services, such as pages migrated from v2. For a page with components, use `componentConfigs`. Can't be combined with `services` |
@@ -427,7 +427,7 @@ Each `componentConfigs` entry configures one page, which must also be listed in 
 | `affectAllComponents` | `boolean` | `false` | Affect every component of the page, including components added later. Can't be combined with `components` |
 | `components` | `object[]` | - | Affected components as `{ component, status }`: a `StatusPageV3Component` of this page (or `StatusPageV3Component.fromId()`) and the status it shows during the maintenance, one of `'OPERATIONAL'` \| `'UNDER_MAINTENANCE'` \| `'DEGRADED_PERFORMANCE'` \| `'PARTIAL_OUTAGE'` \| `'MAJOR_OUTAGE'` (default `'UNDER_MAINTENANCE'`). Required unless `affectAllComponents` is `true` |
 
-Only v3 status pages can be linked. A deprecated v2 [`StatusPage`](/constructs/status-page) fails validation; migrate it to v3 first.
+A deprecated v2 [`StatusPage`](/constructs/status-page) can also be linked, declared in the project or referenced with `StatusPage.fromId()`. A v2 page shows services, not components: affect it through `services` or `affectAllServices`, never `componentConfigs`.
 
 **Use cases**: Announcing planned maintenance to status page visitors, reminding subscribers ahead of maintenance.
 </ResponseField>

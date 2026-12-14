@@ -47,7 +47,7 @@ The markers in the overview:
 | `~` | Updated. |
 | `-` | Deleted, or kept in your account with [`--preserve-resources`](/cli/checkly-deploy#deleting-vs-detaching-removed-resources). |
 | `=` | Written once to [set a baseline](#the-first-plan-of-a-project). |
-| `!` | A check or group with [alert channel subscriptions or private location assignments your code does not manage](#unmanaged-alert-channel-subscriptions-and-private-location-assignments). |
+| `!` | A check or group with [alert channel subscriptions your code does not manage](#alert-channels-and-private-locations-added-in-checkly). |
 | `·` | A `testOnly` check, which is never deployed. |
 
 In a diff, `-` lines are what is live in Checkly and `+` lines are what is in your code. A `-` line without a `+` line is a value your code no longer sets, which the deploy removes. The constructs are shown the way [`checkly import`](/cli/checkly-import) writes them, so properties left at their default are omitted unless your code spells them out.
@@ -70,7 +70,7 @@ Because the plan knows what the project last deployed, it can tell when someone 
 
 `--preview --fail-on-drift` makes a drift check that never deploys. `--dry-run` ignores `--fail-on-drift`. `--no-fail-on-drift` turns the check off for one run.
 
-`--fail-on-drift` can't check resources removed from your code, or alert channel subscriptions and private location assignments the project does not manage. Resources that have [no baseline](#the-first-plan-of-a-project) yet can't be checked either: the deploy writes them and warns.
+`--fail-on-drift` can't check resources removed from your code, or alert channel subscriptions the project does not manage. A private location assigned in Checkly that the deploy would remove counts as a change made in Checkly. Resources that have [no baseline](#the-first-plan-of-a-project) yet can't be checked either: the deploy writes them and warns.
 
 ## Updating your code with changes made in Checkly
 
@@ -156,9 +156,13 @@ Deploy exactly this plan: checkly deploy --plan-token v1.Q1uXFJQ9iWX5AGK5-VALMA
 For these resources the plan only compares the properties your code sets. A value set only in Checkly, on a property your code does not set, can be reset by the deploy without the plan showing it. From the next deploy on, such changes are shown before they are overwritten.
 </Warning>
 
-## Unmanaged alert channel subscriptions and private location assignments
+## Alert channels and private locations added in Checkly
 
-A check or group can be subscribed to an alert channel or assigned to a private location in the Checkly web app, outside your code. A deploy leaves these subscriptions and assignments alone and marks the check or group with `!`. Its diff shows each one on a `!` line, as your code would refer to it and with its name in Checkly:
+A check or group can be subscribed to an alert channel or assigned to a private location in the Checkly web app or through the API, outside your code.
+
+### Alert channel subscriptions
+
+A deploy leaves alert channel subscriptions your code does not declare alone, so that no one loses an alert they rely on. It marks the check or group with `!`. Its diff shows each subscription on a `!` line, as your code would refer to it and with its name in Checkly:
 
 ```text Terminal
 1 resource keeps alert channel subscriptions added in Checkly
@@ -175,7 +179,13 @@ A check or group can be subscribed to an alert channel or assigned to a private 
 
 To manage them in code, run [`checkly pull`](/cli/checkly-pull#alert-channels-and-private-locations), or choose **Update my code with the changes made in Checkly** when a deploy in your terminal asks. That choice is offered even when the deploy has nothing else to change, and pressing Enter deploys as usual.
 
-To remove them instead, pass `--prune-unmanaged-relations`, so each check and group has exactly the alert channel subscriptions and private location assignments your code declares. Before anything is deleted, the preview shows a diff of each check or group that loses them, with each one to be removed on a `-` line.
+To remove them instead, pass `--prune-unmanaged-relations`, so each check and group has exactly the alert channel subscriptions your code declares. Before anything is deleted, the preview shows a diff of each check or group that loses them, with each one to be removed on a `-` line.
+
+### Private locations
+
+Your code decides where a check runs: a deploy removes a private location assigned in Checkly that your code does not declare, the same way it reverts any other change made in Checkly. The preview shows the check or group as updated, with the private location to be removed on a `-` line. To keep the private location, add it to your code with [`checkly pull`](/cli/checkly-pull#alert-channels-and-private-locations), or choose **Update my code with the changes made in Checkly** when a deploy in your terminal asks.
+
+A check without any location runs from Checkly's default public location. If removing private locations would leave a check with no location, from its own settings or from its group, Checkly refuses the deploy and nothing is deployed. The preview lists each such check. To deploy, keep its private locations in your code as described above, or give the check a location.
 
 ## JSON output and plan tokens
 
@@ -193,6 +203,6 @@ Only a `--force` deploy without a plan token plans again and deploys the new pla
 
 ## Deploying without a plan
 
-`--no-plan` writes every resource your project declares, whether or not it changed, and deletes the ones removed from your code. Edits made in Checkly are not reported, and the next planned deploy [sets a baseline](#the-first-plan-of-a-project) again.
+`--no-plan` writes every resource your project declares, whether or not it changed, and deletes the ones removed from your code. Edits made in Checkly are not reported, private locations assigned in Checkly are not removed, and the next planned deploy [sets a baseline](#the-first-plan-of-a-project) again.
 
 If Checkly can't provide a plan, the CLI warns and deploys without one. `--plan-token`, `--fail-on-drift` and `--prune-unmanaged-relations` need a plan: they are refused with `--no-plan`, and when Checkly can't provide a plan nothing is deployed.

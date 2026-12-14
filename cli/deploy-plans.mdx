@@ -156,7 +156,17 @@ For these resources the plan only compares the properties your code sets. A valu
 
 ## Unmanaged alert channels and private locations
 
-Alert channels and private locations can be added to a check or group in the Checkly web app, outside your code. A deploy leaves them alone and marks the check or group with `!`, listing each one as your code would refer to it, with its name in Checkly.
+Alert channels and private locations can be added to a check or group in the Checkly web app, outside your code. A deploy leaves them alone and marks the check or group with `!`. Its diff shows each one on a `!` line, as your code would refer to it and with its name in Checkly:
+
+```text Terminal
+! ApiCheck homepage-api  __checks__/homepage-api.check.ts
+    ! in Checkly only   not in your code, kept by this deploy
+      request: { url: 'https://example.com', method: 'GET' },
+  !   alertChannels: [
+  !     AlertChannel.fromId(4615), // On-call Slack
+  !   ],
+    })
+```
 
 To manage them in code, run [`checkly pull`](/cli/checkly-pull#alert-channels-and-private-locations), or choose **Update my code with the changes made in Checkly** when a deploy in your terminal asks. That choice is offered even when the deploy has nothing else to change, and pressing Enter deploys as usual.
 

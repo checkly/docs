@@ -2,10 +2,13 @@
 title: 'Alert sources'
 description: 'Send alerts from your checks, Grafana, Datadog or any tool that can post a webhook to Checkly, and page the right people.'
 sidebarTitle: 'Alert sources'
+tag: 'Beta'
 canonical: 'https://www.checklyhq.com/docs/communicate/incident-response/alert-sources/'
 ---
 
-<Note>On-call and incident response are in beta and available on [Enterprise plans](https://www.checklyhq.com/pricing/). To turn them on for your account, contact your account executive or [contact us in the Checkly Web App](https://app.checklyhq.com/?support=true).</Note>
+<Note>
+On-call and incident response are in beta and available on [Enterprise plans](https://www.checklyhq.com/pricing/). To turn them on for your account, contact your account executive or [contact us in the Checkly Web App](https://app.checklyhq.com/?support=true).
+</Note>
 
 An alert source receives alerts from your Checkly checks or from one of your tools. Each alert that arrives is either opened as a new alert or added to one that is already open. [Routing rules](/communicate/incident-response/routing) then decide who is paged.
 
@@ -25,7 +28,7 @@ Open **Alerts** in the sidebar, under **Communicate**, and pick the **Alert sour
 
 ## Create an alert source
 
-1. Go to **Alerts** → **Alert sources** and click **New alert source**.
+1. Go to **Alerts** > **Alert sources** and click **New alert source**.
 2. Enter a name.
 3. Under **Details**, pick the **Type**.
 4. Click **Create alert source**.
@@ -46,7 +49,7 @@ The URL is the only credential for the source, so treat it like a password. It i
 
 1. In Grafana, add a contact point of type **Webhook**.
 2. Paste the alert source URL as its URL, with method `POST`.
-3. Set **Max alerts** to `100`, so each request stays under the size limit.
+3. Set **Max alerts** to `100`, so each request stays small enough for Checkly to accept.
 4. Point a notification policy at the contact point.
 
 ### Prometheus Alertmanager
@@ -62,7 +65,7 @@ The URL is the only credential for the source, so treat it like a password. It i
            max_alerts: 100
    ```
 
-2. Keep `send_resolved: true`, or alerts never resolve in Checkly. Keep `max_alerts: 100`: Checkly refuses a notification with more than 100 alerts.
+2. Keep `send_resolved: true`, or alerts never resolve in Checkly. Keep `max_alerts: 100`, so each notification stays small enough for Checkly to accept.
 3. Point a route at the receiver and reload Alertmanager. If several clusters send to Checkly, add a label that names the cluster to `group_by`, so their alerts stay apart.
 4. On kube-prometheus-stack, route the **Watchdog** alert to another receiver. It fires all the time by design, so it would stay open in Checkly.
 
@@ -78,16 +81,16 @@ curl -X POST '<alert source URL>' \
 
 | Field | Required | What it does |
 | --- | --- | --- |
-| `title` | Yes | The alert title, up to 1024 characters. Send it with `resolved` too. |
+| `title` | Yes | The alert title. Send it with `resolved` too. |
 | `status` | Yes | `firing` opens or updates an alert. `resolved` resolves it. Case does not matter. |
 | `dedupeKey` | Yes | Identifies the alert. Use the same key for every update about the same problem, so repeats count as one alert. `dedup_key` works too. |
 | `severity` | No | Sets the alert's [priority](#priority). |
-| `description` | No | More detail about the alert, up to 4096 characters. |
+| `description` | No | More detail about the alert. |
 | `url` | No | A link back to the alert in your tool. |
-| `labels` | No | An object of string keys and values shown on the alert, up to 50. |
+| `labels` | No | An object of string keys and values shown on the alert. |
 | `groupKey` | No | Alerts with the same key, from any source, with the same escalation policy and Slack channel, join one group. |
 
-The URL answers `202` when it accepts the request. A request it refuses gets `400` with a message that explains why. A title or description over its limit is cut, not refused.
+The URL answers `202` when it accepts the request. A request it refuses gets `400` with a message that explains why. A title or description that is too long is cut, not refused.
 
 ## Priority
 

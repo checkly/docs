@@ -42,7 +42,7 @@ Open the alert source. The **Settings** tab shows the **Alert source URL** and t
 
 ![The settings of an alert source](/images/docs/images/incident-response/ir_alert_source_settings.png)
 
-The URL is the only credential for the source, so treat it like a password. It is masked by default: click the eye icon to show it, or the copy icon to copy it. If the URL leaks, click **Rotate URL** to replace it. Then update your tool, because the old URL stops working.
+The URL is the only credential for the source, so treat it like a password. It is masked by default: click the eye icon to show it, or the copy icon to copy it. If the URL leaks, click **Rotate URL** to replace it. Then update your tool, because the old URL stops working. Showing the URL takes its own [permission](/admin/team-management/permissions#incident-response), which **Read & Write** members and up have.
 
 ### Grafana
 
@@ -89,7 +89,7 @@ curl -X POST '<alert source URL>' \
 | `labels` | No | An object of string keys and values shown on the alert. |
 | `groupKey` | No | Alerts with the same key, from any source, with the same escalation policy and Slack channel, join one group. |
 
-The URL answers `202` when it accepts the request. A request it refuses gets `400` with a message that explains why. A title or description that is too long is cut, not refused.
+The URL answers `202` when it accepts the request. A request with an invalid body gets `400` with a message that explains why. A source that is turned off or deleted answers `404`. A title or description that is too long is cut, not refused.
 
 ## Priority
 
@@ -134,7 +134,7 @@ To see which rules catch one check, open the check or check group and go to **Re
 
 ## Turn a source off
 
-Under **Status**, switch off **Receiving alerts**. While it is off, the source rejects incoming alerts. Alerts that are already open stay open. Switch it back on to receive alerts again.
+Under **Status**, switch off **Receiving alerts**. While it is off, the source rejects incoming alerts with `404`. Alerts that are already open stay open. Switch it back on to receive alerts again.
 
 Turning off the **Checkly** source stops failing checks and missed heartbeats from opening alerts. Your alert channels keep working.
 
@@ -160,7 +160,7 @@ Filter the log with **Search events**, the **Received** time range and **Outcome
 | **Opened** | The request opened a new alert. |
 | **Updated** | The request repeated an alert that is already open. |
 | **Resolved** | The request resolved an open alert. |
-| **Ignored** | The request was valid but changed nothing, for example a Grafana test notification or an update the alert already received. |
+| **Ignored** | The request was valid but changed nothing, for example because no routing rule matched, or for a Grafana test notification or an update the alert already received. |
 | **Rejected** | The request was refused, for example because the body is not valid or the source is turned off. |
 | **Error** | Checkly could not process the request. |
 

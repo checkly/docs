@@ -81,10 +81,14 @@ When a resource was edited in Checkly, and the edit is on a property the CLI can
 ❯   Cancel
 ```
 
-This writes your account's current values into your construct files and exits without deploying. Review the result with `git diff`, then run `checkly deploy` again.
+This shows the edits that write your account's current values into your construct files, as [`checkly pull`](/cli/checkly-pull) does, and makes them once you confirm. It deploys nothing. Review the result with `git diff`, then run `checkly deploy` again.
 
 ```text Terminal
-Updated your code · 3 properties in 1 file
+Code update preview · Website Monitoring ← account Monitoring as Code
+
+3 properties in 1 file to update
+  - in your code   replaced or removed by this update
+  + in Checkly     written to your code by this update
 
 ~ ApiCheck homepage-api  __checks__/homepage-api.check.ts
     import { ApiCheck, Frequency, RetryStrategyBuilder } from 'checkly/constructs'
@@ -108,7 +112,8 @@ Not updated · edit these by hand
 ! ApiCheck homepage-api  __checks__/homepage-api.check.ts
     alertChannels  alertChannels is not a literal list this tool can edit (the variable defaultChannels); edit it by hand
 
-Nothing was deployed.
+✔ Write these changes to your code? … yes
+Updated 3 properties in 1 file. Nothing was deployed.
 Review with `git diff`, then run `npx checkly deploy` again.
 ```
 
@@ -151,11 +156,11 @@ For these resources the plan only compares the properties your code sets. A valu
 
 ## Unmanaged alert channels and private locations
 
-Alert channels and private locations can be added to a check or group in the Checkly web app, outside your code. A deploy leaves them alone and marks the check or group with `!`, listing each one as your code would refer to it.
+Alert channels and private locations can be added to a check or group in the Checkly web app, outside your code. A deploy leaves them alone and marks the check or group with `!`, listing each one as your code would refer to it, with its name in Checkly.
 
 To manage them in code, run [`checkly pull`](/cli/checkly-pull#alert-channels-and-private-locations), or choose **Update my code with the changes made in Checkly** when a deploy in your terminal asks. That choice is offered even when the deploy has nothing else to change, and pressing Enter deploys as usual.
 
-To remove them instead, pass `--prune-unmanaged-relations`, so each check and group has exactly the alert channels and private locations your code declares. Each one to be removed is listed with `-` before anything is deleted.
+To remove them instead, pass `--prune-unmanaged-relations`, so each check and group has exactly the alert channels and private locations your code declares. Before anything is deleted, the preview shows a diff of each check or group that loses them, with each one to be removed on a `-` line.
 
 ## JSON output and plan tokens
 

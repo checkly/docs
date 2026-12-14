@@ -24,9 +24,10 @@ Deploy preview · Website Monitoring → account Monitoring as Code
   - Check            legacy-api-check  permanently deleted, run history lost
     12 unchanged
 
+  - live in Checkly   replaced or removed by this deploy
+  + in your code      added or changed by this deploy
+
 ~ SmsAlertChannel sms-channel-1  __checks__/alert-channels.ts
-    - live in Checkly   replaced or removed by this deploy
-    + in your code      added or changed by this deploy
     export const smsChannel1Alert = new SmsAlertChannel('sms-channel-1', {
       name: 'On-call phone',
   -   phoneNumber: '+31612345678',
@@ -159,8 +160,9 @@ For these resources the plan only compares the properties your code sets. A valu
 Alert channels and private locations can be added to a check or group in the Checkly web app, outside your code. A deploy leaves them alone and marks the check or group with `!`. Its diff shows each one on a `!` line, as your code would refer to it and with its name in Checkly:
 
 ```text Terminal
+  ! in Checkly only   not in your code, kept by this deploy
+
 ! ApiCheck homepage-api  __checks__/homepage-api.check.ts
-    ! in Checkly only   not in your code, kept by this deploy
     export const homepageApi = new ApiCheck('homepage-api', {
       request: { url: 'https://example.com', method: 'GET' },
   !   alertChannels: [

@@ -46,7 +46,7 @@ The markers in the overview:
 | `~` | Updated. |
 | `-` | Deleted, or kept in your account with [`--preserve-resources`](/cli/checkly-deploy#deleting-vs-detaching-removed-resources). |
 | `=` | Written once to [set a baseline](#the-first-plan-of-a-project). |
-| `!` | A check or group with [alert channels or private locations your code does not manage](#unmanaged-alert-channels-and-private-locations). |
+| `!` | A check or group with [alert channel subscriptions or private location assignments your code does not manage](#unmanaged-alert-channel-subscriptions-and-private-location-assignments). |
 | `·` | A `testOnly` check, which is never deployed. |
 
 In a diff, `-` lines are what is live in Checkly and `+` lines are what is in your code. A `-` line without a `+` line is a value your code no longer sets, which the deploy removes. The constructs are shown the way [`checkly import`](/cli/checkly-import) writes them, so properties left at their default are omitted unless your code spells them out.
@@ -69,7 +69,7 @@ Because the plan knows what the project last deployed, it can tell when someone 
 
 `--preview --fail-on-drift` makes a drift check that never deploys. `--dry-run` ignores `--fail-on-drift`. `--no-fail-on-drift` turns the check off for one run.
 
-`--fail-on-drift` can't check resources removed from your code, or alert channels and private locations the project does not manage. Resources that have [no baseline](#the-first-plan-of-a-project) yet can't be checked either: the deploy writes them and warns.
+`--fail-on-drift` can't check resources removed from your code, or alert channel subscriptions and private location assignments the project does not manage. Resources that have [no baseline](#the-first-plan-of-a-project) yet can't be checked either: the deploy writes them and warns.
 
 ## Updating your code with changes made in Checkly
 
@@ -155,14 +155,15 @@ Deploy exactly this plan: checkly deploy --plan-token v1.Q1uXFJQ9iWX5AGK5-VALMA
 For these resources the plan only compares the properties your code sets. A value set only in Checkly, on a property your code does not set, can be reset by the deploy without the plan showing it. From the next deploy on, such changes are shown before they are overwritten.
 </Warning>
 
-## Unmanaged alert channels and private locations
+## Unmanaged alert channel subscriptions and private location assignments
 
-Alert channels and private locations can be added to a check or group in the Checkly web app, outside your code. A deploy leaves them alone and marks the check or group with `!`. Its diff shows each one on a `!` line, as your code would refer to it and with its name in Checkly:
+A check or group can be subscribed to an alert channel or assigned to a private location in the Checkly web app, outside your code. A deploy leaves these subscriptions and assignments alone and marks the check or group with `!`. Its diff shows each one on a `!` line, as your code would refer to it and with its name in Checkly:
 
 ```text Terminal
+1 resource keeps alert channel subscriptions added in Checkly
   ! in Checkly only   not in your code, kept by this deploy
 
-! ApiCheck homepage-api  __checks__/homepage-api.check.ts
+  ApiCheck homepage-api  __checks__/homepage-api.check.ts
     export const homepageApi = new ApiCheck('homepage-api', {
       request: { url: 'https://example.com', method: 'GET' },
   !   alertChannels: [
@@ -173,7 +174,7 @@ Alert channels and private locations can be added to a check or group in the Che
 
 To manage them in code, run [`checkly pull`](/cli/checkly-pull#alert-channels-and-private-locations), or choose **Update my code with the changes made in Checkly** when a deploy in your terminal asks. That choice is offered even when the deploy has nothing else to change, and pressing Enter deploys as usual.
 
-To remove them instead, pass `--prune-unmanaged-relations`, so each check and group has exactly the alert channels and private locations your code declares. Before anything is deleted, the preview shows a diff of each check or group that loses them, with each one to be removed on a `-` line.
+To remove them instead, pass `--prune-unmanaged-relations`, so each check and group has exactly the alert channel subscriptions and private location assignments your code declares. Before anything is deleted, the preview shows a diff of each check or group that loses them, with each one to be removed on a `-` line.
 
 ## JSON output and plan tokens
 

@@ -24,9 +24,11 @@ Deploy preview · Website Monitoring → account Monitoring as Code
   - Check            legacy-api-check  permanently deleted, run history lost
     12 unchanged
 
+1 to update
+  - live in Checkly   replaced or removed by this deploy
+  + in your code      added or changed by this deploy
+
 ~ SmsAlertChannel sms-channel-1  __checks__/alert-channels.ts
-    - live in Checkly   replaced or removed by this deploy
-    + in your code      added or changed by this deploy
     export const smsChannel1Alert = new SmsAlertChannel('sms-channel-1', {
       name: 'On-call phone',
   -   phoneNumber: '+31612345678',
@@ -45,7 +47,7 @@ The markers in the overview:
 | `~` | Updated. |
 | `-` | Deleted, or kept in your account with [`--preserve-resources`](/cli/checkly-deploy#deleting-vs-detaching-removed-resources). |
 | `=` | Written once to [set a baseline](#the-first-plan-of-a-project). |
-| `!` | A check or group with [alert channels or private locations your code does not manage](#unmanaged-alert-channels-and-private-locations). |
+| `!` | A check or group with [alert channel subscriptions your code does not manage](#alert-channel-subscriptions-added-in-checkly). |
 | `·` | A `testOnly` check, which is never deployed. |
 
 In a diff, `-` lines are what is live in Checkly and `+` lines are what is in your code. A `-` line without a `+` line is a value your code no longer sets, which the deploy removes. The constructs are shown the way [`checkly import`](/cli/checkly-import) writes them, so properties left at their default are omitted unless your code spells them out.
@@ -68,7 +70,7 @@ Because the plan knows what the project last deployed, it can tell when someone 
 
 `--preview --fail-on-drift` makes a drift check that never deploys. `--dry-run` ignores `--fail-on-drift`. `--no-fail-on-drift` turns the check off for one run.
 
-`--fail-on-drift` can't check resources removed from your code, or alert channels and private locations the project does not manage. Resources that have [no baseline](#the-first-plan-of-a-project) yet can't be checked either: the deploy writes them and warns.
+`--fail-on-drift` can't check resources removed from your code, or alert channel subscriptions the project does not manage. Resources that have [no baseline](#the-first-plan-of-a-project) yet can't be checked either: the deploy writes them and warns.
 
 ## Updating your code with changes made in Checkly
 
@@ -81,10 +83,14 @@ When a resource was edited in Checkly, and the edit is on a property the CLI can
 ❯   Cancel
 ```
 
-This writes your account's current values into your construct files and exits without deploying. Review the result with `git diff`, then run `checkly deploy` again.
+This shows the edits that write your account's current values into your construct files, as [`checkly pull`](/cli/checkly-pull) does, and makes them once you confirm. It deploys nothing. Review the result with `git diff`, then run `checkly deploy` again.
 
 ```text Terminal
-Updated your code · 3 properties in 1 file
+Code update preview · Website Monitoring ← account Monitoring as Code
+
+3 properties in 1 file to update
+  - in your code   replaced or removed by this update
+  + in Checkly     written to your code by this update
 
 ~ ApiCheck homepage-api  __checks__/homepage-api.check.ts
     import { ApiCheck, Frequency, RetryStrategyBuilder } from 'checkly/constructs'
@@ -106,25 +112,25 @@ Updated your code · 3 properties in 1 file
 Not updated · edit these by hand
 
 ! ApiCheck homepage-api  __checks__/homepage-api.check.ts
-    alertChannels.on-call-email  references another resource
+    alertChannels  alertChannels is not a literal list this tool can edit (the variable defaultChannels); edit it by hand
 
-Nothing was deployed.
+✔ Write these changes to your code? … yes
+Updated 3 properties in 1 file. Nothing was deployed.
 Review with `git diff`, then run `npx checkly deploy` again.
 ```
 
 The CLI only writes what it can write without guessing. Anything it can't write is listed under `Not updated · edit these by hand`, with the reason. The most common reasons:
 
-- The value is a check's or group's `alertChannels` or `privateLocations`.
 - The value refers to a construct that isn't exported. The CLI tells you how to export it.
 - Checkly does not return the value: a secret, a locked variable or an alert channel credential.
 - The value is a script or code bundle.
-- Your code builds the value from a variable, a spread or a computed expression, rather than writing it out.
+- Your code builds the value from a variable, a spread or a computed expression, rather than writing it out. This includes a check's or group's `alertChannels` or `privateLocations` list.
 - The construct is declared in a module that several files import, as alert channels often are.
 - Your code changed the same list, such as `tags` or `assertions`, since the last deploy. A single value your code changed is overwritten instead, and noted as `replaced a local edit`.
 
-The CLI never removes anything from your code. [`checkly pull`](/cli/checkly-pull) writes the same changes as a command of its own, which also works in CI and for AI agents.
+Apart from an alert channel or private location removed from a check's or group's list, the CLI never removes anything from your code. [`checkly pull`](/cli/checkly-pull) writes the same changes as a command of its own, which also works in CI and for AI agents.
 
-Most plain settings of checks, check groups, alert channels, private locations, dashboards, maintenance windows and status pages can be written back, and so can references to other resources, such as a check's `group`. A reference to a resource your project declares is written as its exported variable, with the import added to your file; any other resource is written as `<Construct>.fromId(…)`. The construct must be declared as `new ApiCheck('logical-id', { … })` in a JavaScript or TypeScript file, with the class imported by name from `checkly/constructs` (or destructured from a top-level `require` of it) and its options written out as an object literal. A property your code does not set yet is added in the file's own style. Apart from the imports it adds, nothing else in the file is touched.
+Most plain settings of checks, check groups, alert channels, private locations, dashboards, maintenance windows and status pages can be written back, and so can references to other resources, such as a check's `group`, and the [alert channels and private locations](/cli/checkly-pull#alert-channels-and-private-locations) of checks and groups. A reference to a resource your code holds in a variable, whether a construct your project declares or a `fromId()` reference, is written as that variable, with the import added to your file. A private location otherwise is written by its slug, and any other resource as `<Construct>.fromId(…)`. The construct must be declared as `new ApiCheck('logical-id', { … })` in a JavaScript or TypeScript file, with the class imported by name from `checkly/constructs` (or destructured from a top-level `require` of it) and its options written out as an object literal. A property your code does not set yet is added in the file's own style. Apart from the imports it adds, and a `checkly/constructs` import that only a removed entry used, nothing else in the file is touched; imports of your own files stay.
 
 ## The first plan of a project
 
@@ -150,9 +156,30 @@ Deploy exactly this plan: checkly deploy --plan-token v1.Q1uXFJQ9iWX5AGK5-VALMA
 For these resources the plan only compares the properties your code sets. A value set only in Checkly, on a property your code does not set, can be reset by the deploy without the plan showing it. From the next deploy on, such changes are shown before they are overwritten.
 </Warning>
 
-## Unmanaged alert channels and private locations
+## Alert channel subscriptions added in Checkly
 
-Alert channels and private locations can be added to a check or group in the Checkly web app, outside your code. A deploy leaves them alone and marks the check or group with `!`. Pass `--prune-unmanaged-relations` to remove them, so each check and group has exactly the alert channels and private locations your code declares. Each one to be removed is listed with `-` before anything is deleted.
+A check or group can be subscribed to an alert channel in the Checkly web app or through the API, outside your code. A deploy leaves alert channel subscriptions your code does not declare alone, so that no one loses an alert they rely on. It marks the check or group with `!`. Its diff shows each subscription on a `!` line, as your code would refer to it and with its name in Checkly:
+
+```text Terminal
+1 keeps alert channel subscriptions added in Checkly
+  ! in Checkly only   not in your code, kept by this deploy
+
+! ApiCheck homepage-api  __checks__/homepage-api.check.ts
+    new ApiCheck('homepage-api', {
+      request: { url: 'https://example.com', method: 'GET' },
+  !   alertChannels: [
+  !     AlertChannel.fromId(4615), // On-call Slack
+  !   ],
+    })
+```
+
+To manage them in code, run [`checkly pull`](/cli/checkly-pull#alert-channels-and-private-locations), or choose **Update my code with the changes made in Checkly** when a deploy in your terminal asks. That choice is offered even when the deploy has nothing else to change, and pressing Enter deploys as usual.
+
+To remove them instead, pass `--prune-unmanaged-relations`, so each check and group has exactly the alert channel subscriptions your code declares. Before anything is deleted, the preview shows a diff of each check or group that loses them, with each one to be removed on a `-` line.
+
+## Checks left without a location
+
+If a deploy would leave a check with no location, because the private locations it runs from in Checkly, from its own settings or from its group, are not in your code, Checkly refuses the deploy rather than move the check to its default public location. Nothing is deployed, and the preview lists each such check. To deploy, add its private locations to your code with [`checkly pull`](/cli/checkly-pull#alert-channels-and-private-locations), or give the check a location.
 
 ## JSON output and plan tokens
 
@@ -170,6 +197,6 @@ Only a `--force` deploy without a plan token plans again and deploys the new pla
 
 ## Deploying without a plan
 
-`--no-plan` writes every resource your project declares, whether or not it changed, and deletes the ones removed from your code. Edits made in Checkly are not reported, and the next planned deploy [sets a baseline](#the-first-plan-of-a-project) again.
+`--no-plan` writes every resource your project declares, whether or not it changed, and deletes the ones removed from your code. Edits made in Checkly are not reported, private locations assigned in Checkly are not removed, and the next planned deploy [sets a baseline](#the-first-plan-of-a-project) again.
 
 If Checkly can't provide a plan, the CLI warns and deploys without one. `--plan-token`, `--fail-on-drift` and `--prune-unmanaged-relations` need a plan: they are refused with `--no-plan`, and when Checkly can't provide a plan nothing is deployed.

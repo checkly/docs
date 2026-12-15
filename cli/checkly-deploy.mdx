@@ -29,10 +29,12 @@ Deploy preview · Website Monitoring → account Monitoring as Code
   - Check     legacy-api-check  permanently deleted, run history lost
     12 unchanged
 
+1 to update
+  - live in Checkly   replaced or removed by this deploy
+  + in your code      added or changed by this deploy
+
 ~ ApiCheck homepage-api  __checks__/homepage-api.check.ts
-    - live in Checkly   replaced or removed by this deploy
-    + in your code      added or changed by this deploy
-    export const homepageApi = new ApiCheck('homepage-api', {
+    new ApiCheck('homepage-api', {
       name: 'Homepage API',
   -   frequency: Frequency.EVERY_10M,
   +   frequency: Frequency.EVERY_5M,
@@ -88,7 +90,7 @@ npx checkly deploy --config="./checkly.staging.config.ts"
 
 {/* The Checkly web app links to this section's anchor. */}
 
-When someone edited a resource in the Checkly web app, the confirmation prompt can offer `Update my code with the changes made in Checkly`. This writes those values into your construct files and deploys nothing; review them with `git diff` and deploy again. [`checkly pull`](/cli/checkly-pull) does the same as a command of its own. See [Deploy plans](/cli/deploy-plans#updating-your-code-with-changes-made-in-checkly) for what can be written back.
+When someone edited a resource in the Checkly web app, the confirmation prompt can offer `Update my code with the changes made in Checkly`. It shows the edits that write those values into your construct files, and makes them once you confirm. It deploys nothing; review the result with `git diff` and deploy again. [`checkly pull`](/cli/checkly-pull) does the same as a command of its own. See [Deploy plans](/cli/deploy-plans#updating-your-code-with-changes-made-in-checkly) for what can be written back.
 
 ## Deleting vs. detaching removed resources
 
@@ -117,7 +119,7 @@ npx checkly deploy --preserve-resources
 | `--[no-]verify-runtime-dependencies` | Fail if checks import dependencies their runtime does not support. On by default; turn it off for private locations that provide their own dependencies. |
 | `--dry-run` | Print the plan as JSON and exit without deploying. |
 | `--plan-token` | Deploy only if your account has not changed since the plan that printed this token. |
-| `--prune-unmanaged-relations` | Remove the alert channel subscriptions and private location assignments added to this project's checks and groups outside your code. |
+| `--prune-unmanaged-relations` | Remove the alert channel subscriptions added to this project's checks and groups outside your code. |
 | `--[no-]plan` | On by default. `--no-plan` writes every resource without comparing it first. |
 | `--debug-bundle` | Write the data a deploy would send to `./debug-bundle.json` and exit without deploying. For troubleshooting; the file may contain secrets. |
 

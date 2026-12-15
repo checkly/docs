@@ -97,7 +97,7 @@ We currently support the following configuration options. We will update this li
     | `launchOptions`      | <NotSupported label="Not supported" /> See [Browser launch options](#browser-launch-options) |
     | `storageState`       | <NotSupported label="Not supported" /> |
     | `browserName`        | <NotSupported label="Not supported" /> |
-    | `channel`            | <Supported label="Supported" /> See [Use Google Chrome](#use-google-chrome) |
+    | `channel`            | <Supported label="Supported" /> Test code only. See [Use Google Chrome](#use-google-chrome) |
     | `headless`           | <NotSupported label="Not supported" /> |
     | `screenshot`         | <NotSupported label="Not supported" /> |
     | `trace`              | <NotSupported label="Not supported" /> |
@@ -142,7 +142,9 @@ import { test } from '@playwright/test'
 test.use({ channel: 'chrome' })
 ```
 
-Write `channel: 'chrome'` as a literal string in your check's code, not through a variable or a function. Checkly reads the code to decide whether the check needs Chrome. If it doesn't find the literal string, the check can run in Chromium instead.
+Write `channel: 'chrome'` as a literal string in your check's code, not through a variable or a function. Checkly reads the code to decide whether the check needs Chrome. If it doesn't find the literal string, the check may not get Chrome and can fail to start.
+
+Set `channel` in your test code, either in the test file or in a file it imports. Checkly ignores `channel` in `playwrightConfig`, both in your `checkly.config.ts` and on a `BrowserCheck` construct, so a check that sets it only there runs in Chromium.
 
 ## Browser launch options
 
@@ -205,7 +207,7 @@ configure your Playwright tests in a single place, instead of having to repeat t
 
 There are three things you should be aware of:
 1. You can only use a subset of the Playwright config options. See the [supported configuration options](#supported-configuration-options) section for more information.
-2. You need to add the `playwrightConfig` section to your `checkly.config.ts` file, nested under the `browserChecks` section.
+2. You need to add the `playwrightConfig` section to your `checkly.config.ts` file, nested under the `checks` section or the `checks.browserChecks` section.
 3. We explicitly do not read from the existing `playwright.config.ts` or `playwright.config.js` file in your project. This is to avoid any confusion about which config file is used to run your tests and to prevent any unexpected behaviour.
 
 

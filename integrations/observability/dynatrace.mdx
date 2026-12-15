@@ -82,4 +82,4 @@ Results of earlier runs keep their **Open in Dynatrace** link.
 - **You changed the environment ID.** Enter a new token in the same save. Checkly does not use the stored token for a different environment.
 - **A deleted token continues to work.** Dynatrace accepts a deleted token for some seconds.
 - **Private locations send no traces, or the result has no link.** [Update the Checkly Agent](/platform/private-locations/agent-configuration#updating-the-agent-container) to version 8.19.0 or later. Earlier agents send traces only while tracing is on for the account, and their results have no link.
-- **An export fails.** Checkly tries the export one time, with a limit of 5 seconds. A failed export does not change the result of the check.
+- **An export fails.** Each export has a limit of 5 seconds. API checks and monitors try the export one time. Browser checks, Multistep checks and Playwright Check Suites can try again within the 5 seconds if the endpoint answers 429, 502, 503 or 504, or if the connection fails. A failed export does not change the result of the check.

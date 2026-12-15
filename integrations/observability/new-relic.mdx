@@ -84,4 +84,4 @@ FROM Span SELECT * WHERE service.name = 'checkly' AND checkly.check.name = 'ACME
 - **The check result has no link to New Relic.** This is correct. See [Find a trace in New Relic](#find-a-trace-in-new-relic).
 - **The key field is empty after a save.** Checkly does not show the stored key. Keep the field empty to keep the key, or paste a new key to replace it.
 - **Private locations send no traces.** [Update the Checkly Agent](/platform/private-locations/agent-configuration#updating-the-agent-container) to version 8.19.0 or later. Earlier agents send traces only while tracing is on for the account.
-- **An export fails.** Checkly tries the export one time, with a limit of 5 seconds. A failed export does not change the result of the check.
+- **An export fails.** Each export has a limit of 5 seconds. API checks and monitors try the export one time. Browser checks, Multistep checks and Playwright Check Suites can try again within the 5 seconds if the endpoint answers 429, 502, 503 or 504, or if the connection fails. A failed export does not change the result of the check.

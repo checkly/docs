@@ -1,0 +1,85 @@
+---
+title: 'Send traces to Dynatrace'
+description: 'Send each check run to Dynatrace as an OpenTelemetry trace.'
+sidebarTitle: 'Dynatrace'
+canonical: 'https://www.checklyhq.com/docs/integrations/observability/dynatrace/'
+---
+
+Connect your [Dynatrace](https://www.dynatrace.com/) SaaS environment, and each check run arrives in Dynatrace as a trace. The check result in Checkly links to that trace.
+
+<Accordion title="Prerequisites">
+- A Checkly [plan](https://www.checklyhq.com/pricing/) that includes the Dynatrace integration: Starter or higher.
+- A Dynatrace SaaS environment. Dynatrace Managed and ActiveGate addresses are not supported.
+- A Dynatrace platform token with the scope `openpipeline:traces:ingest`. A platform token starts with `dt0s16.`. Create one at [myaccount.dynatrace.com/platformTokens](https://myaccount.dynatrace.com/platformTokens). A classic access token (`dt0c01.`) is refused.
+- A role in Checkly that can change integrations.
+- For checks on a private location: Checkly Agent 8.19.0 or later.
+</Accordion>
+
+## Connect Dynatrace
+
+1. In Checkly, open [Account settings > Integrations](https://app.checklyhq.com/settings/account/integrations) and select **Dynatrace**.
+2. Enter the **Environment ID**. It is the first part of your environment's address: `abc12345` for `abc12345.apps.dynatrace.com`. Enter the ID only, in lowercase letters and digits, without `.apps` or any other part of the address.
+3. Paste the **Platform token**.
+4. Click **Test platform token**. Dynatrace tells Checkly if it accepts the token for this environment. A save does not test the token.
+5. Keep **Send traces to Dynatrace** selected and click **Connect Dynatrace**.
+
+Checkly stores the token encrypted and does not show it again.
+
+<Note>
+**Test platform token** sends one trace export without spans to your environment, with the token. No span arrives in Dynatrace from a test.
+</Note>
+
+## What is sent
+
+While **Send traces to Dynatrace** is on, each run of these check types sends one span. The settings on [Account settings > Traces](https://app.checklyhq.com/settings/account/traces) do not need to be on.
+
+| Check type | Sends a span | **Open in Dynatrace** on the result |
+|---|---|---|
+| API check | Yes | Yes |
+| URL monitor | Yes | Yes |
+| DNS monitor | Yes | Yes |
+| TCP monitor | Yes | Yes |
+| ICMP monitor | Yes | Yes |
+| SSL monitor | Yes | Yes |
+| gRPC monitor | Yes | Yes |
+| Traceroute monitor | Yes | Yes |
+| Browser check | Yes | Yes |
+| Multistep check | Yes | Yes |
+| Playwright Check Suite | Yes | Yes, on the **Traces** tab |
+| Heartbeat monitor | No | No |
+
+In Dynatrace, the spans are under the service `checkly`. Each span has the `checkly.*` attributes of the [OTLP page](/integrations/observability/traces/otlp#span-attributes). Use them to filter in the Distributed Tracing app, for example `service.name = checkly AND checkly.check.name = "ACME homepage"`.
+
+- **Status:** the span of a failed run has status error. The spans of passed and degraded runs have status ok. `checkly.check.status` gives the verdict: `PASSED`, `FAILED` or `DEGRADED`.
+- **Location:** `checkly.check.location` is the region of a public location, for example `eu-west-1`, or the slug of a private location.
+- **Backend spans:** Checkly adds a `traceparent` header to the requests of your checks. If your application has tracing, its spans join the trace of the check run.
+- **Retries:** each attempt of a run sends its own trace. `checkly.check.attempt` gives the number of the attempt.
+
+<Note>
+Check metrics, such as response times and availability, are not sent through this integration. Use the [Prometheus endpoint](/integrations/observability/prometheus) for them.
+</Note>
+
+## The link on the result
+
+**Open in Dynatrace** opens the Distributed Tracing app in the **Spans** view, with a filter on the trace ID and a timeframe of 5 minutes before the run to 5 minutes after it. Click the span to open the trace.
+
+- You must have access to the Dynatrace environment. Without a Dynatrace session, Dynatrace asks you to sign in and then opens the same view.
+- The **Transactions** view of the app does not list the span of a check run. Stay in the **Spans** view.
+
+## Stop or remove the export
+
+- **Stop:** clear **Send traces to Dynatrace** and click **Update configuration**. Checkly keeps the settings and the token, and sends no traces.
+- **Remove:** click **Remove Dynatrace integration**. Checkly deletes the settings and the token.
+
+Results of earlier runs keep their **Open in Dynatrace** link.
+
+## Troubleshooting
+
+- **No traces arrive.** Click **Test platform token**. If Dynatrace refuses the token, make sure that the environment ID is correct, that the token belongs to this environment and that it has the scope `openpipeline:traces:ingest`. A wrong token saves without an error, your checks continue to pass and the results still show the link.
+- **The environment ID is refused.** Enter the ID only. An ID copied from the address bar can include `.apps`, and the field refuses the dot.
+- **The link shows no span.** Checkly makes the link from your settings, also when Dynatrace refused the trace. Test the token, then run the check again. The link of an older result can have no timeframe, and Dynatrace then shows the last 30 minutes: set the timeframe to the time of the run.
+- **A new link does not show.** Only runs that start after you save the settings get the link. A scheduled run can use the old settings for a short time after a save. A run that you start with **Schedule now** uses the new settings immediately.
+- **A changed environment ID.** A save with a different environment ID needs a new token. The stored token is not used for the new environment.
+- **A deleted token still works.** Dynatrace accepts a deleted token for some seconds.
+- **Private locations send no traces, or the result has no link.** [Update the Checkly Agent](/platform/private-locations/agent-configuration#updating-the-agent-container) to version 8.19.0 or later. Agents that predate the integration send traces only while tracing is on for the account, and their results have no **Open in Dynatrace** link.
+- **A failed export.** Checkly tries the export one time, with a limit of 5 seconds. A failed export does not change the result of the check.

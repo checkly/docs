@@ -5,11 +5,11 @@ sidebarTitle: 'New Relic'
 canonical: 'https://www.checklyhq.com/docs/integrations/observability/new-relic/'
 ---
 
-Connect your [New Relic](https://newrelic.com/) account, and each check run arrives in New Relic as a trace.
+Connect your [New Relic](https://newrelic.com/) account. Each check run then arrives in New Relic as a trace.
 
 <Accordion title="Prerequisites">
 - A Checkly [plan](https://www.checklyhq.com/pricing/) that includes the New Relic integration: Starter or higher.
-- A New Relic license key: a key of the type **Ingest - License**, 40 letters and digits. Create one in New Relic under **API keys**. A user key is refused.
+- A New Relic license key: a key of the type **Ingest - License**, which has 40 letters and digits. Create one in New Relic under **API keys**. Checkly refuses a user key.
 - The region of your New Relic account: US or EU.
 - A role in Checkly that can change integrations.
 - For checks on a private location: Checkly Agent 8.19.0 or later.
@@ -18,15 +18,15 @@ Connect your [New Relic](https://newrelic.com/) account, and each check run arri
 ## Connect New Relic
 
 1. In Checkly, open [Account settings > Integrations](https://app.checklyhq.com/settings/account/integrations) and select **New Relic**.
-2. Select the **Region** of your New Relic account. A key of an EU account works only with the region EU, and a key of a US account only with US.
+2. Select the **Region** of your New Relic account. New Relic accepts a key only in the region of its account.
 3. Paste the **License key**.
 4. Click **Test license key**. New Relic tells Checkly if it accepts the key for this region. A save does not test the key.
 5. Keep **Send traces to New Relic** selected and click **Connect New Relic**.
 
-Checkly stores the key encrypted and does not show it again. New Relic also shows the full key only when you create it, so keep a copy if you need the key elsewhere.
+Checkly stores the key encrypted and does not show it again. New Relic shows the full key only when you create it. Keep a copy if you need the key for other tools.
 
 <Warning>
-Each accepted **Test license key** adds one `NrIntegrationError` event to your New Relic account, with the message `One or more OTLP payload(s) was dropped because it was empty.` The test sends a trace export without spans, and New Relic records that as an error. The event shows that the key works. It does not mean that traces are lost.
+**Test license key** sends one trace export that contains no spans. For each test that it accepts, New Relic records one `NrIntegrationError` event in your account: `One or more OTLP payload(s) was dropped because it was empty.` This event means that the key works. No trace is lost.
 </Warning>
 
 ## What is sent
@@ -53,18 +53,18 @@ Each span has the `checkly.*` attributes of the [OTLP page](/integrations/observ
 - **Status:** the span of a failed run has status error. The spans of passed and degraded runs have status ok. `checkly.check.status` gives the verdict: `PASSED`, `FAILED` or `DEGRADED`.
 - **Location:** `checkly.check.location` is the region of a public location, for example `eu-west-1`, or the slug of a private location.
 - **Backend spans:** Checkly adds a `traceparent` header to the requests of your checks. If your application has tracing, its spans join the trace of the check run.
-- **Retries:** each attempt of a run sends its own trace. `checkly.check.attempt` gives the number of the attempt.
+- **Retries:** each attempt sends its own trace. `checkly.check.attempt` gives the number of the attempt.
 
 <Note>
-Check metrics, such as response times and availability, are not sent through this integration. Use the [Prometheus endpoint](/integrations/observability/prometheus) for them.
+This integration does not send check metrics, such as response times and availability. Use the [Prometheus endpoint](/integrations/observability/prometheus) for them.
 </Note>
 
 ## Find a trace in New Relic
 
-The check result in Checkly has no link to New Relic. New Relic has no stable address for one trace, so Checkly cannot make one. Find the trace in New Relic:
+The check result in Checkly has no link to New Relic. New Relic has no stable address for one trace, so Checkly cannot make a link. Find the trace in New Relic:
 
-- **Traces:** open **Traces**. Each check is a trace group with the name of the check.
-- **Service:** the spans are under the service `checkly`, in **Services - OpenTelemetry**. The response time, throughput and error rate columns of this service stay empty: Checkly sends spans, not metrics.
+- **Traces:** open **Traces**. Each check is a trace group that has the name of the check.
+- **Service:** the spans are under the service `checkly`, in **Services - OpenTelemetry**. The response time, throughput and error rate of this service stay empty, because Checkly sends spans and no metrics.
 - **Query:** search the spans with NRQL, for example by check name:
 
 ```sql
@@ -78,10 +78,10 @@ FROM Span SELECT * WHERE service.name = 'checkly' AND checkly.check.name = 'ACME
 
 ## Troubleshooting
 
-- **No traces arrive.** Click **Test license key**. If New Relic refuses the key, make sure that the region is the region of your account and that the key is an active **Ingest - License** key. A wrong key saves without an error, and your checks continue to pass.
-- **A trace is not there yet.** New Relic can need 1 to 2 minutes to show a new span. This is usual for runs on a private location and for the first runs after you connect a key.
-- **`NrIntegrationError` events about an empty OTLP payload.** These come from **Test license key**, one for each accepted test. They are not lost traces.
-- **The check result has no link to New Relic.** This is expected. See [Find a trace in New Relic](#find-a-trace-in-new-relic).
-- **The key field is empty after a save.** Checkly does not show the stored key. Leave the field empty to keep it, or paste a new key to replace it.
-- **Private locations send no traces.** [Update the Checkly Agent](/platform/private-locations/agent-configuration#updating-the-agent-container) to version 8.19.0 or later. Agents that predate the integration send traces only while tracing is on for the account.
-- **A failed export.** Checkly tries the export one time, with a limit of 5 seconds. A failed export does not change the result of the check.
+- **No traces arrive.** Click **Test license key**. If New Relic refuses the key, make sure that the region is the region of your account. Make sure that the key is an active **Ingest - License** key. A wrong key saves without an error, and your checks continue to pass.
+- **A new trace does not show.** New Relic can take 1 to 2 minutes to show a new span. This is usual for runs on a private location and for the first runs after you connect a key.
+- **New Relic shows `NrIntegrationError` events about an empty OTLP payload.** Each accepted **Test license key** causes one. No trace is lost.
+- **The check result has no link to New Relic.** This is correct. See [Find a trace in New Relic](#find-a-trace-in-new-relic).
+- **The key field is empty after a save.** Checkly does not show the stored key. Keep the field empty to keep the key, or paste a new key to replace it.
+- **Private locations send no traces.** [Update the Checkly Agent](/platform/private-locations/agent-configuration#updating-the-agent-container) to version 8.19.0 or later. Earlier agents send traces only while tracing is on for the account.
+- **An export fails.** Checkly tries the export one time, with a limit of 5 seconds. A failed export does not change the result of the check.

@@ -76,9 +76,11 @@ The Heartbeat Monitoring configuration consists of specific heartbeat monitoring
 
 | Parameter | Type | Required | Default | Description |
 |-----------|------|:--------:|---------|-------------|
-| `period` | `number` | <Supported label="Required" /> | - | The expected period between pings (30 seconds to 365 days) |
-| `periodUnit` | `string` | <Supported label="Required" /> | - | Time unit: `'seconds'` \| `'minutes'` \| `'hours'` \| `'days'` |
-| `grace` | `number` | <Supported label="Required" /> | - | Grace period before alerting (0 seconds to 365 days) |
+| `period` | `number` | <Supported label="Required without expression" /> | - | The expected period between pings (30 seconds to 365 days) |
+| `periodUnit` | `string` | <Supported label="Required without expression" /> | - | Time unit: `'seconds'` \| `'minutes'` \| `'hours'` \| `'days'` |
+| `expression` | `string` | <NotSupported label="Not required" /> | - | A five-field cron expression that sets when a ping is expected. Use it instead of `period` and `periodUnit` |
+| `timezone` | `string` | <NotSupported label="Not required" /> | `'UTC'` | The IANA time zone that `expression` is read in. Only with `expression` |
+| `grace` | `number` | <Supported label="Required" /> | - | Grace period before alerting (0 seconds to 365 days; greater than 0 with `expression`) |
 | `graceUnit` | `string` | <Supported label="Required" /> | - | Grace time unit: `'seconds'` \| `'minutes'` \| `'hours'` \| `'days'` |
 
 </Tab>
@@ -99,7 +101,7 @@ The Heartbeat Monitoring configuration consists of specific heartbeat monitoring
 ### `HeartbeatMonitor` Options
 
 <ResponseField name="period" type="number" required>
-The expected period between pings from your external service. This defines how often your job or service should check in.
+The expected period between pings from your external service. This defines how often your job or service should check in. Required unless you set `expression`.
 
 **Usage:**
 
@@ -167,7 +169,7 @@ new HeartbeatMonitor("frequent-task", {
 </ResponseField>
 
 <ResponseField name="periodUnit" type="string" required>
-The time unit for the period. Defines whether the period is in seconds, minutes, hours, or days.
+The time unit for the period. Defines whether the period is in seconds, minutes, hours, or days. Required unless you set `expression`.
 
 **Usage:**
 
@@ -182,6 +184,43 @@ new HeartbeatMonitor("my-heartbeat", {
 ```
 
 **Available units**: `'seconds'`, `'minutes'`, `'hours'`, `'days'`
+</ResponseField>
+
+<ResponseField name="expression" type="string">
+A cron expression that sets when your job is expected to start. Each time it matches, the job has `grace` to ping. Use it instead of `period` and `periodUnit`; a monitor can't have both.
+
+The expression has five fields: minute, hour, day of month, month and day of week. The day of month or the day of week must be `*`. With `expression`, `grace` must be greater than 0.
+
+**Usage:**
+
+{/* typecheck-skip */}
+```ts highlight={3}
+new HeartbeatMonitor('weekday-report', {
+  name: 'Weekday report',
+  expression: '0 15 * * 1-5', // 15:00 on Monday to Friday
+  grace: 30,
+  graceUnit: 'minutes',
+})
+```
+
+See [Schedule](/detect/uptime-monitoring/heartbeat-monitors/overview#schedule) for the expression format and more examples.
+</ResponseField>
+
+<ResponseField name="timezone" type="string" default="'UTC'">
+The IANA time zone that `expression` is read in, such as `'Europe/Berlin'`. The schedule follows the zone's daylight saving time changes. Only allowed with `expression`.
+
+**Usage:**
+
+{/* typecheck-skip */}
+```ts highlight={4}
+new HeartbeatMonitor('nightly-export', {
+  name: 'Nightly export job',
+  expression: '30 2 * * *',
+  timezone: 'Europe/Berlin', // 02:30 Berlin time
+  grace: 1,
+  graceUnit: 'hours',
+})
+```
 </ResponseField>
 
 <ResponseField name="grace" type="number" required>

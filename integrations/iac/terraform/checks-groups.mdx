@@ -130,6 +130,22 @@ resource "checkly_heartbeat_monitor" "send-weekly-digest-v-2" {
 }
 ```
 
+To expect pings at set times instead, give a cron `expression` and a `timezone` in place of `period` and `period_unit`:
+
+```terraform
+resource "checkly_heartbeat_monitor" "weekday-report" {
+  name      = "Weekday report"
+  activated = true
+  heartbeat = {
+    expression = "0 15 * * 1-5"  // 15:00 on Monday to Friday
+    timezone   = "Europe/Berlin" // The IANA time zone the expression is read in. Defaults to UTC.
+    grace      = 30              // Must be greater than 0 with an expression.
+    grace_unit = "minutes"
+  }
+  use_global_alert_settings = true
+}
+```
+
 Upon applying your Terraform configuration changes, you will be returned a read-only key value for the heartbeat ping token. The token is stored in your `tfstate` file.
 
 

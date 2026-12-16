@@ -124,7 +124,9 @@ The expected period between pings from your external service. This defines how o
 new HeartbeatMonitor('my-heartbeat', {
   name: "My heartbeat",
   period: 1,
-  periodUnit: 'days' // Daily check-in expected
+  periodUnit: 'days', // Daily check-in expected
+  grace: 1,
+  graceUnit: 'hours',
   /* More options ... */
 })
 ```
@@ -192,7 +194,9 @@ The time unit for the period. Defines whether the period is in seconds, minutes,
 new HeartbeatMonitor("my-heartbeat", {
   name: "My heartbeat",
   period: 2,
-  periodUnit: "hours" // Every 2 hours
+  periodUnit: "hours", // Every 2 hours
+  grace: 10,
+  graceUnit: "minutes",
   /* More options ... */
 })
 ```
@@ -243,8 +247,9 @@ The grace period to wait before alerting after the expected ping time has passed
 **Usage:**
 
 {/* typecheck-wrap: HeartbeatMonitor */}
-```ts highlight={4}
+```ts highlight={5}
 new HeartbeatMonitor('my-heartbeat', {
+  name: 'My heartbeat',
   period: 1,
   periodUnit: 'hours',
   grace: 10,
@@ -312,8 +317,9 @@ The time unit for the grace period. Defines whether the grace period is in secon
 **Usage:**
 
 {/* typecheck-wrap: HeartbeatMonitor */}
-```ts highlight={5}
+```ts highlight={6}
 new HeartbeatMonitor('my-heartbeat', {
+  name: 'My heartbeat',
   period: 6,
   periodUnit: 'hours',
   grace: 30,
@@ -336,6 +342,10 @@ Friendly name for your Heartbeat monitor that will be displayed in the Checkly d
 ```ts highlight={2}
 new HeartbeatMonitor('my-heartbeat', {
   name: 'Daily Backup Job Monitor',
+  period: 1,
+  periodUnit: 'days',
+  grace: 1,
+  graceUnit: 'hours',
   /* More options ... */
 })
 ```

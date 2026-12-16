@@ -159,7 +159,7 @@ new GrpcMonitor('grpc-client-streaming', {
 })
 ```
 
-Use `streamTermination` to stop reading a stream that stays open. This bidirectional streaming monitor stops after 10 seconds:
+Use `streamTermination` to stop reading a stream that stays open. This bidirectional streaming monitor stops after 5 seconds:
 
 ```ts grpc-bidirectional-streaming.check.ts
 import { GrpcAssertionBuilder, GrpcMonitor } from 'checkly/constructs'
@@ -173,7 +173,7 @@ new GrpcMonitor('grpc-bidirectional-streaming', {
       mode: 'BEHAVIOR',
       method: 'example.Chat/Exchange',
       messages: [{ text: 'hello' }, { text: 'status' }],
-      streamTermination: { durationSeconds: 10 },
+      streamTermination: { durationSeconds: 5 },
     },
     assertions: [
       GrpcAssertionBuilder.responseMessage('$[0].text').notEmpty(),
@@ -182,7 +182,7 @@ new GrpcMonitor('grpc-bidirectional-streaming', {
 })
 ```
 
-A server streaming method keeps the single `message`. This monitor stops after 5 received messages, or after 15 seconds if fewer arrive:
+A server streaming method keeps the single `message`. This monitor stops after 5 received messages, or after 5 seconds if fewer arrive:
 
 ```ts grpc-server-streaming.check.ts
 import { GrpcAssertionBuilder, GrpcMonitor } from 'checkly/constructs'
@@ -196,7 +196,7 @@ new GrpcMonitor('grpc-server-streaming', {
       mode: 'BEHAVIOR',
       method: 'example.Prices/Subscribe',
       message: JSON.stringify({ symbol: 'ACME' }),
-      streamTermination: { durationSeconds: 15, maxMessages: 5 },
+      streamTermination: { durationSeconds: 5, maxMessages: 5 },
     },
     assertions: [
       GrpcAssertionBuilder.responseMessage('$[0].price').notEmpty(),

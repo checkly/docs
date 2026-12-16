@@ -13,7 +13,7 @@ canonical: 'https://www.checklyhq.com/docs/detect/uptime-monitoring/grpc-monitor
 
 gRPC monitors verify that your gRPC services are reachable, healthy, and responding correctly. They support two monitoring modes:
 
-* **BEHAVIOR mode** — Invoke any unary gRPC method and assert on the response. Ideal for testing specific service endpoints. The service definition is discovered via server reflection or an inline `.proto` file.
+* **BEHAVIOR mode** — Invoke a unary, server streaming, client streaming or bidirectional streaming gRPC method and assert on the response. Ideal for testing specific service endpoints. The service definition is discovered via server reflection or an inline `.proto` file.
 * **HEALTH mode** — Query the standard [gRPC health check protocol](https://github.com/grpc/grpc/blob/master/doc/health-checking.md) (`grpc.health.v1.Health/Check`). Ideal for checking overall server health without needing a specific method to call.
 
 Typical use cases include:
@@ -31,7 +31,7 @@ On each run, Checkly:
 2. Opens a gRPC connection — optionally with TLS — to the target host and port
 3. Attaches any configured metadata (request headers) to the outgoing call
 4. Executes the gRPC call:
-   * **BEHAVIOR mode**: Discovers the method (via reflection or `.proto`), sends the JSON request message, and captures the response
+   * **BEHAVIOR mode**: Discovers the method (via reflection or `.proto`), sends the JSON request message, and captures the response. For a client or bidirectional streaming method, it sends a fixed sequence of messages in order. For a server or bidirectional streaming method, it collects every message the server sends, until the stream ends or the monitor reaches a [stop limit](/detect/uptime-monitoring/grpc-monitors/configuration#stop-limits)
    * **HEALTH mode**: Calls `Check` on `grpc.health.v1.Health`, optionally scoped to a specific service name
 5. Evaluates your configured assertions against the response (status code, health status, response message, metadata, or response time)
 
@@ -45,7 +45,7 @@ Select a specific check run to inspect its results:
 
 * **Request data**: The method invoked, metadata sent, and request message (BEHAVIOR mode)
 
-* **Response data**: The gRPC status code and message, health status (HEALTH mode), response message body (BEHAVIOR mode), and response metadata returned by the server
+* **Response data**: The gRPC status code and message, health status (HEALTH mode), response message body (BEHAVIOR mode), and response metadata returned by the server. For streaming methods, also the number of messages received. With a message sequence or stop limits, also the number of messages sent and why the stream ended
 
 * **Timing phases**: For each run, Checkly captures:
   * DNS: Time to resolve the hostname to an IP address
@@ -88,4 +88,6 @@ Learn more in our documentation on [Results](/concepts/results).
 
 <Accordion title="gRPC monitors on private locations">
 gRPC monitors are supported on private locations. Ensure the Checkly Agent can reach the gRPC server's hostname and port from within your network. No special capabilities beyond network access are required.
+
+Client streaming, bidirectional streaming and stop limits need a current agent version. See [Streaming methods](/detect/uptime-monitoring/grpc-monitors/configuration#streaming-methods).
 </Accordion>

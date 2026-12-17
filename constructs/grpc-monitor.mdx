@@ -205,6 +205,8 @@ new GrpcMonitor('grpc-server-streaming', {
 })
 ```
 
+A stream that sends no messages doesn't fail the monitor unless an assertion checks the messages. To require a number of messages, assert on `$.length`, for example `GrpcAssertionBuilder.responseMessage('$.length').greaterThan(0)`.
+
 <Note>
 A run that stops at a `streamTermination` limit records gRPC status `1` (CANCELLED), because the server never sends its final status. Don't assert `statusCode().equals(0)` on these monitors; assert on the response messages instead.
 </Note>

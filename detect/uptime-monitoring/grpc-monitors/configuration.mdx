@@ -80,6 +80,10 @@ The monitor stops at the first limit reached, or earlier when the server closes 
 
 A run that stops at a limit passes when its assertions pass. Because the monitor ends the call, the server never sends its final status, and the run records gRPC status `1` (CANCELLED). An assertion that expects status `0` (OK) fails on these runs, so assert on the response messages instead. [Response time limits](#response-time-limits) still apply: set **Degraded After** and **Failed After** higher than the duration to leave time for connecting and collecting messages.
 
+<Warning>
+Receiving no messages doesn't fail a run by itself. Unless an assertion checks the messages, the monitor passes when the stream stays silent until the duration limit, or when the server closes it without sending any. To catch this, add a response message assertion that `$.length`, the number of received messages, is greater than 0.
+</Warning>
+
 <Note>
 On [private locations](/platform/private-locations/overview), client streaming, bidirectional streaming and stop limits need a current version of the Checkly Agent. Older agents fail client and bidirectional streaming methods and ignore stop limits on server streaming methods.
 </Note>
@@ -111,6 +115,7 @@ You can create assertions based on:
   * `$.status` → assert on a top-level field
   * `$.result.id` → assert on a nested field
   * `$[0].message` → assert on a field of the first received message, for server and bidirectional streaming methods
+  * `$.length` → assert on the number of received messages, for server and bidirectional streaming methods
   * Learn more about JSON path assertions: [JSON responses with JSON path](/detect/assertions/#json-responses-with-json-path)
 * **Response metadata**: Assert against response metadata (header) values returned by the server, identified by key
 

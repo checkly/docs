@@ -134,7 +134,7 @@ Recompile the `.fbs` source whenever it changes. Checkly uploads the compiled `.
 
 ## Use streaming methods
 
-The monitor calls a method the way its service definition declares it: unary, server streaming, client streaming or bidirectional streaming. Client and bidirectional streaming methods take `messages`, an array of request messages that the monitor sends once, in order. Server and bidirectional streaming methods return a JSON array of the received messages, so assertions address a message by its index, such as `'$[0].price'`. For the rules and limits, see [Streaming methods](/detect/uptime-monitoring/grpc-monitors/configuration#streaming-methods).
+The monitor calls a method the way its service definition declares it: unary, server streaming, client streaming or bidirectional streaming. Client and bidirectional streaming methods, those with `stream` before the request type in the `.proto` definition, take `messages`, an array of request messages that the monitor sends once, in order. Unary and server streaming methods take `message`. The CLI can't check which one a method needs, so the wrong one deploys and every run fails. Server and bidirectional streaming methods return a JSON array of the received messages, so assertions address a message by its index, such as `'$[0].price'`. For the rules and limits, see [Streaming methods](/detect/uptime-monitoring/grpc-monitors/configuration#streaming-methods).
 
 A client streaming method sends the sequence and receives one response:
 
@@ -289,7 +289,7 @@ gRPC-specific call configuration nested inside `request`.
 | `serviceDefinition` | `string` | <NotSupported label="Not required" /> | `'REFLECTION'` | How to resolve the method schema: `'REFLECTION'` \| `'PROTO_FILE'`. BEHAVIOR mode only. |
 | `protoContent` | `string` | <NotSupported label="Not required" /> | - | Inline `.proto` file content. Required when `serviceDefinition` is `'PROTO_FILE'`. |
 | `bfbsContent` | `string` | FLATBUFFERS | - | Base64-encoded compiled `.bfbs` schema. Required when `encoding` is `'FLATBUFFERS'`. |
-| `message` | JSON value | <NotSupported label="Not required" /> | - | Request payload. A string is read as JSON text, such as `'{"name": "Checkly"}'`; any other value is sent as JSON. BEHAVIOR mode only. Not allowed with `messages`. |
+| `message` | JSON value | <NotSupported label="Not required" /> | - | Request payload. A string is read as JSON text, such as `'{"name": "Checkly"}'`; any other value is sent as JSON. Used by unary and server streaming methods, not allowed for other methods or with `messages`. BEHAVIOR mode only. |
 | `messages` | `array` | Client and bidirectional streaming | - | Request messages as JSON values, sent once, in order: 1 to 100 messages, at most 64 KiB in total. Required for client and bidirectional streaming methods, not allowed for other methods or with `message`. BEHAVIOR mode only. |
 | `streamTermination` | `{ durationSeconds?: number, maxMessages?: number }` | <NotSupported label="Not required" /> | - | Stops reading a server or bidirectional stream at the first limit reached. `durationSeconds`: more than 0, at most 180 and less than `timeout`. `maxMessages`: 1 to 10,000 received messages. Set at least one. BEHAVIOR mode only. |
 | `service` | `string` | <NotSupported label="Not required" /> | - | Service name to health-check. HEALTH mode only. Leave empty to query overall server health. |

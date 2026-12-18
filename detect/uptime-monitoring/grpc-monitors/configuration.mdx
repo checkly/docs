@@ -52,6 +52,13 @@ Calls `grpc.health.v1.Health/Check` using the standard gRPC health-check protoco
 
 The service definition declares whether a method is unary or streaming. The monitor calls the method the way the definition declares it:
 
+```protobuf
+rpc GetPrice (PriceRequest) returns (Price);                  // unary
+rpc WatchPrices (PriceRequest) returns (stream Price);        // server streaming
+rpc UploadTrades (stream Trade) returns (Summary);            // client streaming
+rpc Chat (stream ChatMessage) returns (stream ChatMessage);   // bidirectional streaming
+```
+
 | Method type | Request | Response | Stop limits |
 |-------------|---------|----------|-------------|
 | Unary | Request message | One JSON object | No |
@@ -61,7 +68,7 @@ The service definition declares whether a method is unary or streaming. The moni
 
 #### Message sequence
 
-Client and bidirectional streaming methods need a message sequence instead of a single request message. Under **Request input**, select **Message sequence** and enter a JSON array with one element per request message (`messages` in the API and CLI). A monitor uses either a single message or a message sequence, not both, and HEALTH mode uses neither.
+Client and bidirectional streaming methods, those with `stream` before the request type, need a message sequence instead of a single request message. With the wrong one, every run fails. Under **Request input**, select **Message sequence** and enter a JSON array with one element per request message (`messages` in the API and CLI). A monitor uses either a single message or a message sequence, not both, and HEALTH mode uses neither.
 
 * The array holds 1 to 100 messages and at most 64 KiB in total.
 * The monitor sends each message once, in order, and then closes its side of the stream.

@@ -77,7 +77,7 @@ new GrpcMonitor('grpc-behavior-1', {
       tls: true,
       serviceDefinition: 'REFLECTION',
       method: 'users.UserService/GetUser',
-      message: '{"userId": "health-probe"}',
+      message: { userId: 'health-probe' },
       metadata: [{ key: 'authorization', value: 'Bearer {{GRPC_TOKEN}}' }],
     },
     assertions: [
@@ -116,7 +116,7 @@ new GrpcMonitor('grpc-flatbuffers', {
       encoding: 'FLATBUFFERS',
       bfbsContent: readFileSync('schema.bfbs').toString('base64'),
       method: 'example.Greeter/Greet',
-      message: JSON.stringify({ name: 'Checkly' }),
+      message: { name: 'Checkly' },
     },
     assertions: [
       GrpcAssertionBuilder.statusCode().equals(0),
@@ -195,7 +195,7 @@ new GrpcMonitor('grpc-server-streaming', {
     grpcConfig: {
       mode: 'BEHAVIOR',
       method: 'example.Prices/Subscribe',
-      message: JSON.stringify({ symbol: 'ACME' }),
+      message: { symbol: 'ACME' },
       streamTermination: { durationSeconds: 5, maxMessages: 5 },
     },
     assertions: [
@@ -289,7 +289,7 @@ gRPC-specific call configuration nested inside `request`.
 | `serviceDefinition` | `string` | <NotSupported label="Not required" /> | `'REFLECTION'` | How to resolve the method schema: `'REFLECTION'` \| `'PROTO_FILE'`. BEHAVIOR mode only. |
 | `protoContent` | `string` | <NotSupported label="Not required" /> | - | Inline `.proto` file content. Required when `serviceDefinition` is `'PROTO_FILE'`. |
 | `bfbsContent` | `string` | FLATBUFFERS | - | Base64-encoded compiled `.bfbs` schema. Required when `encoding` is `'FLATBUFFERS'`. |
-| `message` | `string` | <NotSupported label="Not required" /> | - | JSON-encoded request payload. BEHAVIOR mode only. Not allowed with `messages`. |
+| `message` | JSON value | <NotSupported label="Not required" /> | - | Request payload. A string is read as JSON text, such as `'{"name": "Checkly"}'`; any other value is sent as JSON. BEHAVIOR mode only. Not allowed with `messages`. |
 | `messages` | `array` | Client and bidirectional streaming | - | Request messages as JSON values, sent once, in order: 1 to 100 messages, at most 64 KiB in total. Required for client and bidirectional streaming methods, not allowed for other methods or with `message`. BEHAVIOR mode only. |
 | `streamTermination` | `{ durationSeconds?: number, maxMessages?: number }` | <NotSupported label="Not required" /> | - | Stops reading a server or bidirectional stream at the first limit reached. `durationSeconds`: more than 0, at most 180 and less than `timeout`. `maxMessages`: 1 to 10,000 received messages. Set at least one. BEHAVIOR mode only. |
 | `service` | `string` | <NotSupported label="Not required" /> | - | Service name to health-check. HEALTH mode only. Leave empty to query overall server health. |
@@ -512,7 +512,7 @@ service OrderService { rpc GetOrder (GetOrderRequest) returns (Order); }
 message GetOrderRequest { string order_id = 1; }
 message Order { string order_id = 1; string status = 2; }`,
       method: 'orders.OrderService/GetOrder',
-      message: '{"orderId": "probe-001"}',
+      message: { orderId: 'probe-001' },
     },
     assertions: [
       GrpcAssertionBuilder.statusCode().equals(0),

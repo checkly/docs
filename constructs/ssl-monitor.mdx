@@ -221,13 +221,12 @@ sslConfig: {
 ```
 </ResponseField>
 
-<ResponseField name="clientCertificateMode" type="'auto' | 'explicit'">
-Enables mutual TLS by sending a client certificate during the handshake.
+<ResponseField name="clientCertificateMode" type="'auto' | 'explicit' | 'none'" default="'auto'">
+Controls which client certificate the monitor sends during the handshake, for mutual TLS.
 
-- `'auto'` — Checkly selects a stored client certificate automatically.
-- `'explicit'` — uses the certificate referenced by `sslClientCertificateId`.
-
-Omit to connect without a client certificate.
+- `'auto'`: Checkly selects a stored client certificate automatically.
+- `'explicit'`: uses the certificate referenced by `sslClientCertificateId`.
+- `'none'`: sends no client certificate. Can't be combined with `sslClientCertificateId`. The construct's types include `'none'` from CLI v10.14.0 on.
 
 ```ts
 sslConfig: {

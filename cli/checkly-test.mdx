@@ -35,6 +35,7 @@ npx checkly test [arguments] [options]
 | `--refresh-cache` | - | Force a fresh install of dependencies and update the cached version. |
 | `--reporter, -r` | - | One or more custom reporters for the test output. Supports comma-separated values and repeated flags. |
 | `--retries` | - | How many times to retry a failing test run. |
+| `--[no-]skip-deactivated` | - | Skip checks that are deactivated, or that belong to a deactivated group. Overrides `cli.skipDeactivated` in your Checkly config. |
 | `--tags, -t` | - | Filter the checks to be run using a comma separated list of tags. |
 | `--test-session-name, -n` | - | A name to use when recording results in Checkly. |
 | `--timeout` | - | A timeout (in seconds) to wait for each check to make progress once it starts running: report a retry attempt or its result. Checks that have not started yet get up to 900 additional seconds for server-side scheduling. |
@@ -233,6 +234,23 @@ npx checkly test --tags="production,webapp"
 # Multiple tag groups (OR condition)
 npx checkly test --tags="critical,api" --tags="critical,ui"
 # Runs checks with (critical AND api) OR (critical AND ui)
+```
+
+</ResponseField>
+
+<ResponseField name="--[no-]skip-deactivated" type="boolean" default="false">
+
+Skip checks that are deactivated (`activated: false`), and checks in a check group that is deactivated: the checks that would not run on a schedule once deployed. By default, `checkly test` runs every check in your project, whether it is activated or not.
+
+A check group referenced by ID with `CheckGroupV2.fromId()` counts as activated.
+
+To skip deactivated checks on every run, set `cli.skipDeactivated: true` in your [Checkly config](/constructs/project). The flag overrides it: `--no-skip-deactivated` runs every check for one run.
+
+**Usage:**
+
+```bash Terminal
+npx checkly test --skip-deactivated
+npx checkly test --no-skip-deactivated
 ```
 
 </ResponseField>
@@ -476,6 +494,7 @@ See [Cancellation](/concepts/cancellation) for the full flow.
 
 ## Related Commands
 
+- [`checkly validate`](/cli/checkly-validate) - Validate your project without deploying it
 - [`checkly pw-test`](/cli/checkly-pw-test) - Run Playwright tests in the Checkly cloud
 - [`checkly trigger`](/cli/checkly-trigger) - Run deployed checks on-demand
 - [`checkly deploy`](/cli/checkly-deploy) - Deploy your application

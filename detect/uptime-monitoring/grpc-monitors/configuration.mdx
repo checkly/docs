@@ -25,14 +25,18 @@ Choose between two monitoring modes:
 
 #### BEHAVIOR Mode (default)
 
-Invokes a unary gRPC method and asserts on the response. Requires:
+Invokes a gRPC method and asserts on the response. Requires:
 
 * **Method**: The fully-qualified method name in `package.Service/Method` format (e.g. `mypackage.MyService/GetUser`)
 * **Encoding and service definition**: How the request is encoded and the method schema is resolved:
   * **Protobuf** (default): Use server reflection or provide the `.proto` file content inline.
   * **FlatBuffers**: Provide a compiled binary FlatBuffers schema (`.bfbs`). Compile the `.fbs` source locally with `flatc -b --schema --bfbs-builtins schema.fbs`; Checkly consumes the generated `.bfbs` file, not the `.fbs` source. The `--bfbs-builtins` flag preserves attributes used for streaming and nested FlatBuffers fields.
-* **Request message**: Optional JSON-encoded payload sent as the gRPC request body
+* **Request message**: Optional JSON-encoded payload sent as the gRPC request body. Client and bidirectional streaming methods take a [message sequence](#message-sequence) instead.
 * **Metadata**: Optional key/value pairs sent as gRPC request headers (e.g. `authorization: Bearer {{MY_TOKEN}}`)
+
+<Note>
+To set the `:authority` header that a proxy routes on, see [Override the `:authority` header](#override-the-authority-header).
+</Note>
 
 <Note>
 For a Checkly CLI example that compiles and loads a FlatBuffers schema, see the [`GrpcMonitor` construct documentation](/constructs/grpc-monitor#use-a-flatbuffers-schema).
@@ -43,6 +47,67 @@ For a Checkly CLI example that compiles and loads a FlatBuffers schema, see the 
 Calls `grpc.health.v1.Health/Check` using the standard gRPC health-check protocol. Useful for monitoring overall server health without invoking a specific application method.
 
 * **Service** (optional): The name of the service to check. Leave empty to query overall server health.
+
+### Streaming methods
+
+The service definition declares whether a method is unary or streaming. The monitor calls the method the way the definition declares it:
+
+```protobuf
+rpc GetPrice (PriceRequest) returns (Price);                  // unary
+rpc WatchPrices (PriceRequest) returns (stream Price);        // server streaming
+rpc UploadTrades (stream Trade) returns (Summary);            // client streaming
+rpc Chat (stream ChatMessage) returns (stream ChatMessage);   // bidirectional streaming
+```
+
+| Method type | Request | Response | Stop limits |
+|-------------|---------|----------|-------------|
+| Unary | Request message | One JSON object | No |
+| Server streaming | Request message | JSON array of the received messages | Yes |
+| Client streaming | Message sequence | One JSON object | No |
+| Bidirectional streaming | Message sequence | JSON array of the received messages | Yes |
+
+#### Message sequence
+
+Client and bidirectional streaming methods, those with `stream` before the request type, need a message sequence instead of a single request message. With the wrong one, every run fails. Under **Request input**, select **Message sequence** and enter a JSON array with one element per request message (`messages` in the API and CLI). A monitor uses either a single message or a message sequence, not both, and HEALTH mode uses neither.
+
+* The array holds 1 to 100 messages and at most 64 KiB in total.
+* The monitor sends each message once, in order, and then closes its side of the stream.
+* You can use [environment variables](/platform/variables) in the messages.
+
+You set the sequence before the run. The monitor can't react to a reply, so it can't send a request that depends on an earlier response. For that, script the conversation in a [multistep check](/detect/synthetic-monitoring/multistep-checks/overview).
+
+#### Stop limits
+
+By default, the monitor reads a server or bidirectional stream until the server closes it. If the server doesn't close the stream before the request timeout (60 seconds by default), the call ends with gRPC status `4` (DEADLINE_EXCEEDED). For a stream that stays open, set one or both limits under **Stream completion** (`streamTermination` in the API and CLI):
+
+* **Stop after a duration** (`durationSeconds`): More than 0 and at most 180 seconds, and less than the request timeout
+* **Stop after a number of responses** (`maxMessages`): 1 to 10,000 received messages
+
+The monitor stops at the first limit reached, or earlier when the server closes the stream. The received-message limit is an upper bound, not a minimum: receiving fewer messages before the server closes the stream doesn't fail the run. Client streaming methods return one response and don't take stop limits.
+
+A run that stops at a limit passes when its assertions pass. Because the monitor ends the call, the server never sends its final status, and the run records gRPC status `1` (CANCELLED). An assertion that expects status `0` (OK) fails on these runs, so assert on the response messages instead. [Response time limits](#response-time-limits) still apply: set **Degraded After** and **Failed After** higher than the duration to leave time for connecting and collecting messages.
+
+<Warning>
+Receiving no messages doesn't fail a run by itself. Unless an assertion checks the messages, the monitor passes when the stream stays silent until the duration limit, or when the server closes it without sending any. To catch this, add a response message assertion that `$.length`, the number of received messages, is greater than 0.
+</Warning>
+
+<Note>
+On [private locations](/platform/private-locations/overview), client streaming, bidirectional streaming and stop limits need Checkly Agent v8.19.1 or later. Older agents fail client and bidirectional streaming methods and ignore stop limits on server streaming methods.
+</Note>
+
+### Override the `:authority` header
+
+Every gRPC call sends an `:authority` header. Proxies such as Envoy or an ingress controller often use it to select a route. By default, the monitor sends:
+
+* With TLS: the host, for example `grpc.example.com`
+* Without TLS: the host and port, for example `grpc.example.com:8080`. If the host is an IP address, the value is the IP address and port.
+
+If your proxy expects a different value, add a metadata entry with the key `:authority` and the value to send. Use `host`, `host:port`, `[IPv6]` or `[IPv6]:port`, for example `api.internal.example.com:8080`.
+
+* The key is not case-sensitive. The entry sets the authority and is not sent as a separate metadata header.
+* With TLS, the host part of the value is also used for SNI and is the name that the server certificate must match, unless **Skip SSL verification** is on.
+* You can use [environment variables](/platform/variables) in the value. A secret value is masked in the check results.
+* If the value is not valid, the check fails with a request error.
 
 ### Assertions
 
@@ -56,6 +121,8 @@ You can create assertions based on:
 * **Response message** (BEHAVIOR mode): Assert against the JSON response body using a JSON path expression. For example:
   * `$.status` → assert on a top-level field
   * `$.result.id` → assert on a nested field
+  * `$[0].message` → assert on a field of the first received message, for server and bidirectional streaming methods
+  * `$.length` → assert on the number of received messages, for server and bidirectional streaming methods
   * Learn more about JSON path assertions: [JSON responses with JSON path](/detect/assertions/#json-responses-with-json-path)
 * **Response metadata**: Assert against response metadata (header) values returned by the server, identified by key
 

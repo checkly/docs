@@ -89,7 +89,7 @@
                     "pages": [
                       "platform/private-locations/overview",
                       "platform/private-locations/agent-configuration",
-"platform/private-locations/agent-metrics",
+                      "platform/private-locations/agent-metrics",
                       "platform/private-locations/agent-images",
                       "platform/private-locations/kubernetes-deployment",
                       "platform/private-locations/proxy-setup",
@@ -129,6 +129,7 @@
                   "admin/billing",
                   "admin/creating-api-key",
                   "admin/usage",
+                  "admin/spending-limit",
                   {
                     "group": "Team Management",
                     "pages": [
@@ -237,6 +238,7 @@
                     ]
                   },
                   "detect/synthetic-monitoring/playwright-monitoring-comparison",
+                  "detect/synthetic-monitoring/playwright-helpers",
                   {
                     "group": "Multistep Checks",
                     "pages": [
@@ -271,6 +273,7 @@
                       "detect/synthetic-monitoring/playwright-checks/configuration",
                       "detect/synthetic-monitoring/playwright-checks/test-organization",
                       "detect/synthetic-monitoring/playwright-checks/performance-metrics",
+                      "detect/synthetic-monitoring/playwright-checks/degraded-state",
                       "detect/synthetic-monitoring/playwright-checks/add-to-group",
                       "detect/synthetic-monitoring/playwright-checks/dependencies",
                       "detect/synthetic-monitoring/playwright-checks/internal-registries",
@@ -330,6 +333,30 @@
                   "communicate/dashboards/custom-css",
                   "communicate/dashboards/incidents"
                 ]
+              },
+              {
+                "group": "On-call",
+                "pages": [
+                  "communicate/on-call/overview",
+                  "communicate/on-call/teams",
+                  "communicate/on-call/schedules",
+                  "communicate/on-call/overrides-and-coverage",
+                  "communicate/on-call/my-on-call",
+                  "communicate/on-call/escalation-policies",
+                  "communicate/on-call/notification-settings",
+                  "communicate/on-call/mobile-app"
+                ],
+                "tag": "Beta"
+              },
+              {
+                "group": "Incident response",
+                "pages": [
+                  "communicate/incident-response/alert-sources",
+                  "communicate/incident-response/routing",
+                  "communicate/incident-response/alerts",
+                  "communicate/incident-response/incidents"
+                ],
+                "tag": "Beta"
               },
               "communicate/maintenance-windows/overview"
             ]
@@ -485,6 +512,9 @@
                     "pages": [
                       "integrations/observability/traces/otlp",
                       "integrations/observability/coralogix",
+                      "integrations/observability/datadog",
+                      "integrations/observability/dynatrace",
+                      "integrations/observability/new-relic",
                       "integrations/observability/traces/bronto",
                       "integrations/observability/traces/chronosphere",
                       "integrations/observability/traces/clickstack",
@@ -577,7 +607,9 @@
                   "constructs/pagerduty-alert-channel",
                   "constructs/incidentio-alert-channel",
                   "constructs/msteams-alert-channel",
-                  "constructs/telegram-alert-channel"
+                  "constructs/telegram-alert-channel",
+                  "constructs/rootly-alert-channel",
+                  "constructs/coralogix-alert-channel"
                 ]
               },
               "constructs/retry-strategy",
@@ -630,6 +662,7 @@
               "cli/dependencies",
               "cli/attaching-git-metadata",
               "cli/importing",
+              "cli/deploy-plans",
               "cli/monitoring-pull-requests",
               "cli/cli-vs-terraform-pulumi"
             ]
@@ -651,6 +684,7 @@
               "cli/checkly-login",
               "cli/checkly-logout",
               "cli/checkly-members",
+              "cli/checkly-pull",
               "cli/checkly-pw-test",
               "cli/checkly-rca",
               "cli/checkly-runtimes",
@@ -661,6 +695,7 @@
               "cli/checkly-test",
               "cli/checkly-test-sessions",
               "cli/checkly-trigger",
+              "cli/checkly-validate",
               "cli/checkly-whoami"
             ]
           }
@@ -1011,10 +1046,10 @@
                   "api-reference/openapi.json GET /v2/usage/series",
                   "api-reference/openapi.json GET /v2/usage/summary",
                   "api-reference/openapi.json GET /v2/usage/terms/{id}",
-                  "api-reference/openapi.json GET /v2/usage/terms/{id}/projections",
                   "api-reference/usage/get-usage-terms",
                   "api-reference/usage/get-usage-summary",
-                  "api-reference/usage/get-usage-series"
+                  "api-reference/usage/get-usage-series",
+                  "api-reference/openapi.json GET /v2/usage/projections"
                 ]
               },
               {
@@ -1174,6 +1209,119 @@
                 "group": "Secret scans",
                 "pages": [
                   "api-reference/secret-scans/lists-readable-configuration-values-that-look-like-inline-credentials"
+                ]
+              },
+              {
+                "group": "Billing",
+                "pages": [
+                  "api-reference/billing/get-the-spending-cap",
+                  "api-reference/billing/set-the-spending-cap"
+                ]
+              },
+              {
+                "group": "Alert groups",
+                "pages": [
+                  "api-reference/alert-groups/list-alert-groups",
+                  "api-reference/alert-groups/retrieve-an-alert-group",
+                  "api-reference/alert-groups/acknowledge-an-alert-group",
+                  "api-reference/alert-groups/list-an-alert-group-s-alerts",
+                  "api-reference/alert-groups/retrieve-an-alert",
+                  "api-reference/alert-groups/end-the-snooze-of-an-alert-group",
+                  "api-reference/alert-groups/escalate-an-alert-group-now",
+                  "api-reference/alert-groups/page-a-member-about-an-alert-group",
+                  "api-reference/alert-groups/resolve-an-alert-group",
+                  "api-reference/alert-groups/snooze-an-alert-group",
+                  "api-reference/alert-groups/list-an-alert-group-s-timeline"
+                ]
+              },
+              {
+                "group": "Alert sources",
+                "pages": [
+                  "api-reference/alert-sources/list-alert-sources",
+                  "api-reference/alert-sources/create-an-alert-source",
+                  "api-reference/alert-sources/delete-an-alert-source",
+                  "api-reference/alert-sources/retrieve-an-alert-source",
+                  "api-reference/alert-sources/update-an-alert-source",
+                  "api-reference/alert-sources/rotate-the-url-of-an-alert-source",
+                  "api-reference/alert-sources/retrieve-the-url-of-an-alert-source"
+                ]
+              },
+              {
+                "group": "Escalation policies",
+                "pages": [
+                  "api-reference/escalation-policies/list-escalation-policies",
+                  "api-reference/escalation-policies/create-an-escalation-policy",
+                  "api-reference/escalation-policies/delete-an-escalation-policy",
+                  "api-reference/escalation-policies/retrieve-an-escalation-policy",
+                  "api-reference/escalation-policies/replace-an-escalation-policy"
+                ]
+              },
+              {
+                "group": "On-call",
+                "pages": [
+                  "api-reference/on-call/retrieve-whether-the-user-of-the-api-key-is-on-call-now-and-on-what",
+                  "api-reference/on-call/list-on-call-schedules",
+                  "api-reference/on-call/create-an-on-call-schedule",
+                  "api-reference/on-call/list-who-is-on-call-now-on-every-active-schedule",
+                  "api-reference/on-call/archive-an-on-call-schedule",
+                  "api-reference/on-call/retrieve-an-on-call-schedule",
+                  "api-reference/on-call/change-an-on-call-schedule",
+                  "api-reference/on-call/retrieve-who-is-on-call-now-on-a-schedule",
+                  "api-reference/on-call/list-the-overrides-of-a-schedule",
+                  "api-reference/on-call/create-an-override",
+                  "api-reference/on-call/cancel-an-override",
+                  "api-reference/on-call/change-an-override",
+                  "api-reference/on-call/restore-an-archived-on-call-schedule",
+                  "api-reference/on-call/add-a-rotation-to-an-on-call-schedule",
+                  "api-reference/on-call/reorder-the-rotations-of-an-on-call-schedule",
+                  "api-reference/on-call/retire-a-rotation",
+                  "api-reference/on-call/change-a-rotation",
+                  "api-reference/on-call/restore-a-retired-rotation",
+                  "api-reference/on-call/list-the-settings-of-a-rotation",
+                  "api-reference/on-call/list-the-shifts-of-an-on-call-schedule"
+                ]
+              },
+              {
+                "group": "Response incidents",
+                "pages": [
+                  "api-reference/response-incidents/list-incidents",
+                  "api-reference/response-incidents/declare-an-incident",
+                  "api-reference/response-incidents/delete-an-incident",
+                  "api-reference/response-incidents/retrieve-an-incident",
+                  "api-reference/response-incidents/edit-an-incident",
+                  "api-reference/response-incidents/list-the-alert-groups-of-an-incident",
+                  "api-reference/response-incidents/unlink-an-alert-group",
+                  "api-reference/response-incidents/link-an-alert-group",
+                  "api-reference/response-incidents/list-the-responders-of-an-incident",
+                  "api-reference/response-incidents/remove-a-responder",
+                  "api-reference/response-incidents/add-or-change-a-responder",
+                  "api-reference/response-incidents/set-the-slack-channel-of-an-incident",
+                  "api-reference/response-incidents/get-the-status-page-incident-of-an-incident",
+                  "api-reference/response-incidents/publish-an-incident-to-a-status-page",
+                  "api-reference/response-incidents/list-the-timeline-of-an-incident",
+                  "api-reference/response-incidents/list-the-updates-of-an-incident",
+                  "api-reference/response-incidents/post-an-incident-update",
+                  "api-reference/response-incidents/delete-an-incident-update",
+                  "api-reference/response-incidents/edit-an-incident-update"
+                ]
+              },
+              {
+                "group": "Routing rules",
+                "pages": [
+                  "api-reference/routing-rules/list-routing-rules",
+                  "api-reference/routing-rules/replace-routing-rules"
+                ]
+              },
+              {
+                "group": "Teams",
+                "pages": [
+                  "api-reference/teams/list-teams",
+                  "api-reference/teams/create-a-team",
+                  "api-reference/teams/delete-a-team",
+                  "api-reference/teams/retrieve-a-team",
+                  "api-reference/teams/rename-a-team",
+                  "api-reference/teams/remove-a-team-member",
+                  "api-reference/teams/add-a-team-member"
                 ]
               }
             ]
@@ -1512,6 +1660,26 @@
     }
   },
   "redirects": [
+    {
+      "source": "/on-call",
+      "destination": "/communicate/on-call/overview"
+    },
+    {
+      "source": "/on-call/",
+      "destination": "/communicate/on-call/overview"
+    },
+    {
+      "source": "/detect/synthetic-monitoring/agentic-checks/overview",
+      "destination": "/detect/synthetic-monitoring/agentic-checks/migrate"
+    },
+    {
+      "source": "/detect/synthetic-monitoring/agentic-checks/configuration",
+      "destination": "/detect/synthetic-monitoring/agentic-checks/migrate"
+    },
+    {
+      "source": "/api-reference/usage/project-whole-term-credit-consumption-from-completed-utc-days-using-v2-pricing-rules",
+      "destination": "/api-reference/usage/project-whole-term-credit-consumption-of-a-usage-term"
+    },
     {
       "source": "/detect/synthetic-monitoring/api-checks/examples",
       "destination": "/detect/synthetic-monitoring/api-checks/setup-and-teardown"
@@ -2586,6 +2754,10 @@
     },
     {
       "source": "/single-sign-on",
+      "destination": "/admin/team-management/single-sign-on"
+    },
+    {
+      "source": "/single-sign-on/microsoft-azure-ad",
       "destination": "/admin/team-management/single-sign-on"
     }
   ]

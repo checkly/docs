@@ -6,7 +6,7 @@ rss: true
 canonical: 'https://www.checklyhq.com/docs/platform/private-locations/change-log/'
 ---
 
-For major release announcements and summaries, see Checkly's [product changelog](https://checklyhq.com/changelog?c=Checkly+Agent), filtered by `Checkly Agent`.
+For major release announcements and summaries, see Checkly's [product changelog](https://www.checklyhq.com/changelog/).
 
 Learn more about:
 
@@ -16,6 +16,52 @@ Learn more about:
   [agent version and runtimes](/platform/private-locations/agent-configuration#agent-version-and-runtimes)
 
 ## Full release history
+
+<Update label="v8.19.2" tags={["December 2026"]}>
+- The agent now bundles Node.js 26.15.1 for Playwright Check Suites. This fixes a [security vulnerability in `JSON.parse()`](https://nodejs.org/en/blog/vulnerability/december-2026-json-parse-vulnerability).
+</Update>
+
+<Update label="v8.19.0" tags={["December 2026"]}>
+- Checks can send traces to Dynatrace and New Relic with the [Dynatrace integration](/integrations/observability/dynatrace) and the [New Relic integration](/integrations/observability/new-relic).
+- DNS, TCP, ICMP, SSL, gRPC and traceroute monitors now send traces when tracing is on.
+- When tracing is on and your account uses Errors, API checks and URL monitors also send a `sentry-trace` header next to `traceparent`, so errors that Sentry SDKs capture link to the check run.
+- Traces carry the attempt of the run as `checkly.check.attempt`: 1 for the first attempt, one more for each retry.
+- A run that Checkly cancels, or that fails on an infrastructure error, no longer sends a trace.
+- Fixed secrets that were percent-encoded, for example in a form body, not being scrubbed from Playwright traces, reports and request bodies.
+- Updated dependencies to fix security vulnerabilities.
+</Update>
+
+<Update label="v8.18.0" tags={["December 2026"]}>
+- Checks can send traces to Datadog with the [Datadog integration](/integrations/observability/datadog).
+- SSL monitors show more TLS handshake details, such as the negotiated key exchange and the certificate key curve.
+- gRPC checks can set the authority with an `:authority` metadata entry, for proxies that route on a different host name.
+- Fixed gRPC checks without TLS failing behind some proxies, such as Envoy.
+- Fixed Browser checks, Multistep checks and Playwright Check Suites always reporting a passed status on the traces they send.
+- Traces now carry the slug of the private location as `checkly.check.location`. Before, they carried a region.
+</Update>
+
+<Update label="v8.17.0" tags={["December 2026"]}>
+- Playwright Check Suites now send traces to your OpenTelemetry endpoint when tracing is on.
+- Fixed API checks and URL monitors always reporting a passed status on the traces they send to your OpenTelemetry endpoint.
+- API, gRPC and SSL checks that fail because of an expired client certificate now say so in the error.
+- gRPC checks without TLS now work behind proxies that route on the hostname, such as Envoy.
+- Fixed SSL monitors turning the security baseline back on after you turned it off with the public API.
+- Playwright Check Suites no longer hang until the run times out when the package manager setup stalls.
+- Fixed `googleapis` clients in runtime 2026-04 not working with the `google-auth-library` classes your script imports.
+- Security: updated agent and bundled 2026-04 runtime dependencies to fix vulnerabilities.
+</Update>
+
+<Update label="v8.16.2" tags={["November 2026"]}>
+- Fixed agents growing in memory with every Playwright Check Suite run until a restart. Memory now stays flat.
+- Fixed memory protection switching off while another check was still running on the same agent. A check that uses too much memory now fails with "out of memory" and the agent container is no longer killed.
+- Playwright Check Suites: background programs that a test starts and does not stop (for example a proxy or a mock server) are now stopped when the check ends. Before, they stayed running and used memory on the agent.
+- Playwright Check Suites: `bun install` in a bun workspace no longer fails with "The node_modules directory is empty" when the install succeeded.
+- Security: API checks and URL monitors now mask a username or password in the check URL (`https://user:pass@host`) in results, alerts and webhook payloads. The request still sends the credentials.
+</Update>
+
+<Update label="v8.16.1" tags={["November 2026"]}>
+- API checks and URL monitors that fail while reading the response body now report the time until the failure as the response time. Before, they reported only the time to the first byte, so a request that hung until the timeout could show a few milliseconds. These runs already fail with a request error, so their result doesn't change, but their response time can now exceed the max response time.
+</Update>
 
 <Update label="v8.16.0" tags={["November 2026"]}>
 - Fixed agents on networks without IPv6 failing to reach the Checkly API when the round trip is above 250 ms.
@@ -299,7 +345,7 @@ Updated packages:
 <Update label="v6.1.0" tags={["July 2025"]}>
   - Added runtime secret detection for Browser and Multistep checks (enabled for selected accounts)
 
-  - See the [product changelog](https://checklyhq.com/changelog/checkly-agent-610-playwright-check-suites-and-more) for details on changes from version 6.0.1 to 6.1.0
+  - See the [product changelog](https://www.checklyhq.com/changelog/checkly-agent-6-1-0/) for details on changes from version 6.0.1 to 6.1.0
 </Update>
 
 <Update label="v6.0.7" tags={["June 2025"]}>

@@ -5,6 +5,8 @@ sidebarTitle: 'Internal Registries'
 canonical: 'https://www.checklyhq.com/docs/detect/synthetic-monitoring/playwright-checks/internal-registries/'
 ---
 
+import { Supported, NotSupported } from '/snippets/support-icons.jsx';
+
 When you run `npx checkly test` or `npx checkly deploy`, the CLI packs your Playwright tests into a code bundle together with the files your package manager needs: `package.json` files, the lockfile, and `.npmrc`. Before each run, Checkly installs your dependencies from that bundle, fetching packages from the registries your project uses.
 
 That install fails when your project depends on private packages from an internal registry that Checkly can't reach, such as an Artifactory, Nexus, or Verdaccio instance behind your firewall or VPN, or an intranet-only mirror of the public npm registry. This page covers the CLI options for those setups.
@@ -67,13 +69,13 @@ List every package the runner can't fetch, including private packages that are o
 The CLI resolves entries against the lockfile at the workspace root:
 
 | Lockfile | Supported |
-|----------|-----------|
-| `pnpm-lock.yaml` | ✅ |
-| `package-lock.json` | ✅ |
-| `bun.lock` (text format) | ✅ |
-| `yarn.lock` (Yarn Berry, v2 and later) | ✅ |
-| `yarn.lock` (Yarn Classic, v1) | ❌ |
-| `bun.lockb` (binary format) | ❌ Run `bun install --save-text-lockfile` to create a `bun.lock` |
+|----------|:---------:|
+| `pnpm-lock.yaml` | <Supported label="Supported" /> |
+| `package-lock.json` | <Supported label="Supported" /> |
+| `bun.lock` (text format) | <Supported label="Supported" /> |
+| `yarn.lock` (Yarn Berry, v2 and later) | <Supported label="Supported" /> |
+| `yarn.lock` (Yarn Classic, v1) | <NotSupported label="Not supported" /> |
+| `bun.lockb` (binary format) | <NotSupported label="Not supported" /> Run `bun install --save-text-lockfile` to create a `bun.lock` |
 
 Yarn Berry lockfiles don't record npm tarball hashes, so for Yarn Berry the CLI looks them up in your registry's package metadata each time it bundles your checks. Downloaded tarballs are still cached.
 

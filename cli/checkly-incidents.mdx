@@ -52,7 +52,8 @@ npx checkly incidents list [options]
 
 | Option | Required | Description |
 |--------|----------|-------------|
-| `--limit, -l` | - | Number of incidents to return (1-100). Default: `25`. |
+| `--limit, -l` | - | Number of incidents to fetch per page, before filtering (1-100). Default: `25`. |
+| `--cursor` | - | Cursor for the next page (from previous output). |
 | `--status-page-id` | - | Filter incidents by status page ID. |
 | `--status` | - | Filter by incident status: `open`, `resolved`, or `all`. Default: `open`. |
 | `--output, -o` | - | Output format: `table`, `json`, or `md`. Default: `table`. |
@@ -61,13 +62,25 @@ npx checkly incidents list [options]
 
 <ResponseField name="--limit, -l" type="number" default="25">
 
-Number of incidents to return, between 1 and 100.
+Number of incidents to fetch per page, between 1 and 100. The `--status` and `--status-page-id` filters apply to the fetched page, so a page can show fewer incidents than the limit, or none, while more matching incidents exist on later pages.
 
 **Usage:**
 
 ```bash Terminal
 npx checkly incidents list --limit=50
 npx checkly incidents list -l 10
+```
+
+</ResponseField>
+
+<ResponseField name="--cursor" type="string">
+
+Cursor for the next page of incidents. Table and Markdown output show the command for the next page, with your other options kept; JSON output returns the cursor as `nextId`. Follow it even when a page shows no incidents, since filtering happens per page. When you pass `--cursor` yourself, repeat the options of the first page.
+
+**Usage:**
+
+```bash Terminal
+npx checkly incidents list --cursor=<cursor>
 ```
 
 </ResponseField>

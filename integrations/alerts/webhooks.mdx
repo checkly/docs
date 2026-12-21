@@ -29,16 +29,20 @@ The example above shows a webhook configured to create a Jira ticket on each eve
 In both cases we use the familiar Handlebars templating braces, i.e. `{{ }}` to insert the variable.
 
 <Note>
-  To avoid encoding, you can access your environment variables with triple brackets, i.e. `{{{USER_API_KEY}}}`. Double brackets HTML-escape the value everywhere you use them, including the URL, headers and query parameters: `&` arrives as `&amp;` and `=` as `&#x3D;`. Use triple brackets for a variable or secret that holds a whole URL, or any value that contains `&` or `=`.
+  In the URL, header values and query parameter values, `{{NAME}}` inserts the value of a variable or secret as stored, so a variable or secret can hold a whole URL with a query string. In the payload body, double brackets HTML-escape the value: `&` arrives as `&amp;` and `=` as `&#x3D;`. To insert the raw value in the body, use triple brackets, i.e. `{{{USER_API_KEY}}}`. Triple brackets work in the URL, headers and query parameters too.
 </Note>
 
 A JSON payload template stays valid JSON when an inserted value contains a double quote or a line break: the value is escaped in the body we send. With `{{CHECK_NAME}}` a double quote arrives as `&quot;`, with `{{{CHECK_NAME}}}` as `\"`; a line break arrives as `\n` in both cases.
 
 <AlertChannelSecrets />
 
-When you promote a value with the lock icon, the field gets a `{{NAME}}` reference. If you promoted a whole URL with a query string, change the reference to `{{{NAME}}}`, or the escaped `=` and `&` break the URL.
+When you promote a value with the lock icon, the field gets a `{{NAME}}` reference. This also works for a whole URL with a query string.
 
-You can use the following event-related variables in both URL and payload.
+You can use the following event-related variables in the payload, and in the URL, header values and query parameter values. Outside the payload, they are filled in only when the webhook has a payload template, and they are encoded so that they cannot change the request:
+
+- In the URL, the value is percent-encoded, e.g. a check named `a/b & c` arrives as `a%2Fb%20%26%20c`.
+- In header values, line breaks and other control characters become spaces, and non-ASCII characters are percent-encoded as UTF-8, e.g. `Café` arrives as `Caf%C3%A9`.
+- In query parameter values, the value is percent-encoded like any other query parameter value.
 
 | Variable                         | Description                                                                                                                                                                        |
 | -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -49,9 +53,11 @@ You can use the following event-related variables in both URL and payload.
 | `AI_ANALYSIS_USER_IMPACT`        | Description of the user impact. Available when Rocky AI automation is enabled.                                                                                                           |
 | `ALERT_TITLE`                    | Human readable title, e.g. 'Check "My API check" has failed'                                                                                                                       |
 | `ALERT_TYPE`                     | Type of alert, e.g. "ALERT_FAILURE", "ALERT_RECOVERY", "ALERT_DEGRADED", "ALERT_DEGRADED_RECOVERY". See [failures, recoveries and reminders](#failures-recoveries-and-reminders) for which state change sends which type. |
+| `API_CHECK_REQUEST_METHOD`       | The HTTP method of the request, e.g. "GET". After a redirect, the method of the last request. Populated for API checks and URL monitors. See [which variables are filled per check type](#which-variables-are-filled-per-check-type) for what it holds when the request fails and when it's empty. |
+| `API_CHECK_REQUEST_URL`          | The URL of the request, e.g. `https://api.example.com/users?page=2`. After a redirect, the URL of the last request. Populated for API checks and URL monitors. See [which variables are filled per check type](#which-variables-are-filled-per-check-type) for what it holds when the request fails, when it's empty and how it's escaped. |
 | `API_CHECK_RESPONSE_STATUS_CODE` | The response status code, e.g. 200. Populated for API checks and URL monitors.                                                                                                     |
 | `API_CHECK_RESPONSE_STATUS_TEXT` | The response status text, e.g. "OK". Populated for API checks and URL monitors.                                                                                                    |
-| `CHECK_ERROR_MESSAGE`            | The check error message, HTML-escaped. See [which variables are filled per check type](#which-variables-are-filled-per-check-type) for when it's empty.                           |
+| `CHECK_ERROR_MESSAGE`            | The check error message. In the payload it is always HTML-escaped, with double and triple brackets. In the URL, header values and query parameter values it is not. See [which variables are filled per check type](#which-variables-are-filled-per-check-type) for when it's empty.                           |
 | `CHECK_ID`                       | The UUID of the check                                                                                                                                                              |
 | `CHECK_DESCRIPTION`              | The description of the check, if set                                                                                                                                               |
 | `CHECK_NAME`                     | Full name of the check                                                                                                                                                             |
@@ -68,7 +74,7 @@ You can use the following event-related variables in both URL and payload.
 | `RUN_LOCATION`                   | The location where the check ran, i.e. "N. California"                                                                                                                             |
 | `SSL_CHECK_DOMAIN`               | The domain of the SSL certificate. For ALERT_SSL only.                                                                                                                             |
 | `SSL_DAYS_REMAINING`             | How many days remain on the SSL certificate. For ALERT_SSL only.                                                                                                                   |
-| `STARTED_AT`                     | The ISO timestamp from when this check run started. For heartbeat monitors, the time of the heartbeat event in UTC, formatted as `YYYY-MM-DD HH:mm:ss`.                          |
+| `STARTED_AT`                     | When this check run started, in UTC, formatted as `YYYY-MM-DDTHH:mm:ss.SSSZ`, e.g. `2026-11-09T00:30:21.000Z`. For heartbeat monitors, the time of the heartbeat event. |
 | `STATE`                          | Heartbeat monitors only. The state of the heartbeat event that triggered the alert, e.g. "LATE".                                                                                 |
 | `TAGS`                           | An array of tags assigned to the check, including the tags of its group. See [render tags as an array or a string](#render-tags-as-an-array-or-a-string).                        |
 
@@ -79,6 +85,7 @@ Not every variable has a value for every check type. An empty variable renders a
 | Variable | When it has a value |
 | --- | --- |
 | `CHECK_ERROR_MESSAGE` | API checks and URL monitors: when the request fails. Browser checks: the first error of the run. Empty for TCP, DNS and heartbeat monitors. See below for details. |
+| `API_CHECK_REQUEST_URL`, `API_CHECK_REQUEST_METHOD` | API checks and URL monitors. Not set for other check types, so your own variable with the same name is used there. See below for details. |
 | `API_CHECK_RESPONSE_STATUS_CODE`, `API_CHECK_RESPONSE_STATUS_TEXT` | API checks and URL monitors: the response status. TCP monitors: `200` / `SUCCESS` or `500` / `ERROR`. Empty for DNS monitors, heartbeat monitors and Browser checks. |
 | `RESPONSE_TIME`, `RUN_LOCATION`, `REGION` | API checks, URL, TCP and DNS monitors, and Browser checks. Empty for heartbeat monitors. |
 | `GROUP_NAME` | The group's name, when the check belongs to a group. Always empty for heartbeat monitors, even when they belong to a group. |
@@ -87,6 +94,18 @@ Not every variable has a value for every check type. An empty variable renders a
 For API checks and URL monitors, `CHECK_ERROR_MESSAGE` is filled when the request itself fails, for example with a refused connection. For API checks, it's also filled when the run fails before the request, for example in a setup script. It stays empty when the request succeeds but an assertion fails, for example on an unexpected status code. Use `API_CHECK_RESPONSE_STATUS_CODE` for that case.
 
 For Browser checks, `CHECK_ERROR_MESSAGE` holds the first error of the run. It is cut to its first 300 characters, then its line breaks are removed, so the lines of the error run together.
+
+For `API_CHECK_REQUEST_URL` and `API_CHECK_REQUEST_METHOD`:
+
+- If the request fails without a complete response, for example after a refused connection, a timeout or a failed redirect, they hold the check's own method and URL. In that URL, `{{GROUP_BASE_URL}}` is filled in but other variables aren't, and query parameters set in their own fields are left out. If a setup script ran, they hold the method and URL as the script left them, without the query parameters it sets in `request.queryParameters`.
+- In such a URL, a variable at the start or in the path can arrive percent-encoded, e.g. `%7B%7BBASE_URL%7D%7D/health`. The URL is empty when it can't be parsed, for example because of a variable in the host or before the port, e.g. `https://{{HOST}}/health` or `{{BASE_URL}}:8080/health`.
+- Both are empty when the run has no request data, for example when a setup script fails, and for `ALERT_SSL` alerts of API checks and URL monitors.
+- Values of [secrets](/platform/secrets) in the URL arrive as `*********`, with [a few exceptions](/platform/variables#overview). Other values can arrive in clear text, for example variables that aren't saved as secrets, or tokens that a redirect or a setup script adds.
+- In the payload, double quotes, single quotes, backticks, backslashes and angle brackets in the URL are percent-encoded, so that the URL can't break a JSON payload. In a JSON or plain text payload, use triple brackets, i.e. `{{{API_CHECK_REQUEST_URL}}}`, to keep `=` and `&` as they are.
+
+Where they're empty or not set, put the URL and method in the check's description and use `CHECK_DESCRIPTION`. For `ALERT_SSL` alerts, `CHECK_DESCRIPTION` is empty too, so use `SSL_CHECK_DOMAIN`.
+
+A test message from the webhook editor uses an example API check, so it shows `GET` and `https://api.checklyhq.com/v1/runtimes`, not your check's method and URL.
 
 When a heartbeat monitor misses a ping, `ALERT_TYPE` is `ALERT_FAILURE` and `STATE` is `FAILING`. For example, this template:
 
@@ -108,11 +127,11 @@ sends:
   "type": "HEARTBEAT",
   "alertType": "ALERT_FAILURE",
   "state": "FAILING",
-  "startedAt": "2026-11-09 00:30:21"
+  "startedAt": "2026-11-09T00:30:21.000Z"
 }
 ```
 
-There are no variables for the request URL or the HTTP method of the check. To include them in an alert, add them to the check's description and use `CHECK_DESCRIPTION`.
+A webhook without a payload template sends its times in the same format, `YYYY-MM-DDTHH:mm:ss.SSSZ` in UTC: `startedAt`, `lastSuccess` in heartbeat alerts, and the `startedAt`, `stoppedAt`, `created_at` and `updated_at` fields of `checkSession` when the body has one.
 
 ### Body format
 
@@ -357,7 +376,7 @@ A failure and the recovery that follows it share `CHECK_ID`. `CHECK_RESULT_ID` a
 | Passing or degraded to failing | `ALERT_FAILURE` |
 | Passing or failing to degraded | `ALERT_DEGRADED` |
 | Failing to passing | `ALERT_RECOVERY` |
-| Degraded to passing | `ALERT_DEGRADED_RECOVERY`, or `ALERT_RECOVERY` if the check was failing before it degraded |
+| Degraded to passing | `ALERT_DEGRADED_RECOVERY`, or `ALERT_RECOVERY` if an alert was triggered before the check went from failing to degraded, even one silenced by mute or a maintenance window |
 
 A degraded notification is sent only to channels with **a check degrades** turned on. If your receiver closes incidents on `ALERT_RECOVERY` only, a check that failed, degraded and then passed still closes them.
 
@@ -496,11 +515,22 @@ Compared to the Checkly Slack app:
 
 ### Trello
 
-You can create a [Trello](https://trello.com) card using just the URL and no payload:
+You can create a [Trello](https://trello.com) card with a `POST` to this URL:
 
 ```
-https://api.trello.com/1/cards?idList=5b28c04aed47522097be8bc4&key={{TRELLO_KEY}}&token={{TRELLO_TOKEN}}&name={{CHECK_NAME}}
+https://api.trello.com/1/cards?idList=5b28c04aed47522097be8bc4&key={{TRELLO_KEY}}&token={{TRELLO_TOKEN}}
 ```
+
+and this payload:
+
+```json
+{
+  "name": "{{{ALERT_TITLE}}}",
+  "desc": "{{{RESULT_LINK}}}"
+}
+```
+
+Event variables such as `ALERT_TITLE` are filled in only when the webhook has a payload template, so put them in the payload, not in the URL alone.
 
 ### SSL alert
 

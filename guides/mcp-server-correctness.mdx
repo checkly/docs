@@ -1,7 +1,7 @@
 ---
 title: Is your MCP server telling agents the truth?
 sidebarTitle: MCP server correctness
-description: Most MCP monitors stop at tools/list. Assert the contract, the shape, the semantics, the failures and the budgets, then make it impossible to ship a tool nobody tested.
+description: Most MCP monitors stop at tools/list. Assert the contract, shape, answers, errors and budgets of your MCP tools, and stop untested tools from shipping.
 canonical: 'https://www.checklyhq.com/docs/guides/mcp-server-correctness/'
 ---
 
@@ -73,6 +73,9 @@ import type { HttpMCPConfig } from '@gleanwork/mcp-server-tester'
 
 export default defineConfig<{ mcpConfig: HttpMCPConfig }>({
   testDir: './tests',
+  // Playwright names snapshots per platform by default. Checkly runs on Linux,
+  // so a snapshot recorded on a Mac would never be found there.
+  snapshotPathTemplate: '{testDir}/{testFileName}-snapshots/{arg}{ext}',
   retries: process.env.CHECKLY === '1' ? 1 : 0,
   use: {
     mcpConfig: {
@@ -91,8 +94,6 @@ export default defineConfig<{ mcpConfig: HttpMCPConfig }>({
 <Warning>
 The project's README on `main` documents version 2.0-rc, where the CLI binary is renamed to `mst`. On the 1.1.1 release the binary is `mcp-server-tester` and the API is the one shown here.
 </Warning>
-
-{/* VERIFY before publish: that the fixture connects to Checkly's endpoint with auth.accessToken set to a service key. The config shape and the use.mcpConfig key are confirmed from the installed 1.1.1 types and source. */}
 
 ## Snapshot the contract
 
@@ -120,6 +121,8 @@ test('tool contract has not drifted', async ({ mcp }) => {
 ```
 
 Sort before snapshotting. Servers are under no obligation to return tools in a stable order, and an unsorted snapshot fails on reordering alone.
+
+The first run has no snapshot to compare against, so it fails and writes `tests/contract.spec.ts-snapshots/tool-contract.json`. Commit that file: it is the contract the deployed check compares against.
 
 On the `2026-07-28` spec this check means more than it used to, because `tools/list` must not vary per connection. A difference is a real change on the server, not an artefact of your session.
 
@@ -197,9 +200,11 @@ test('get-check returns the canary check', async ({ mcp }) => {
 
   expect(result).not.toBeToolError()
   expect(result.structuredContent).toMatchObject({
-    id: process.env.CANARY_CHECK_ID,
-    name: 'docs-canary-do-not-delete',
-    activated: true,
+    check: {
+      id: process.env.CANARY_CHECK_ID,
+      name: 'docs-canary-do-not-delete',
+      activated: true,
+    },
   })
 })
 ```
@@ -224,14 +229,14 @@ test('MCP and REST agree about the canary check', async ({ mcp, request }) => {
   const rest = await viaRest.json()
 
   expect(viaMcp.structuredContent).toMatchObject({
-    id: rest.id,
-    name: rest.name,
-    activated: rest.activated,
+    check: {
+      id: rest.id,
+      name: rest.name,
+      activated: rest.activated,
+    },
   })
 })
 ```
-
-{/* VERIFY before publish: the get-check argument name (checkId here) and the field names in both responses. Read them from tools/list and the API reference. */}
 
 **Invariants for data that changes.** Most interesting data moves, so exact values are out. Assert what must stay true regardless: a count inside a sane range, timestamps inside a window, a total that equals the sum of its parts, an id that matches what you asked for.
 
@@ -244,7 +249,7 @@ test('list-check-results respects its own limit and ordering', async ({ mcp }) =
     limit: 10,
   })
 
-  const results = (result.structuredContent as { results: Array<{ startedAt: string }> }).results
+  const results = (result.structuredContent as { entries: Array<{ startedAt: string }> }).entries
 
   expect(results.length).toBeGreaterThan(0)
   expect(results.length).toBeLessThanOrEqual(10)
@@ -271,12 +276,15 @@ test('a bad argument produces an actionable error', async ({ mcp }) => {
   expect(result).toMatchToolPattern(/not found|invalid|must be/i)
 })
 
-test('a missing required argument is rejected', async ({ mcp }) => {
-  await expect(mcp.callTool('get-check', {})).rejects.toThrow()
+test('a missing argument produces an actionable error', async ({ mcp }) => {
+  const result = await mcp.callTool('get-check', {})
+
+  expect(result).toBeToolError()
+  expect(result).toMatchToolPattern(/checkId/)
 })
 ```
 
-The two cases sit at different layers of the protocol and both are worth covering. A missing required argument should be a JSON-RPC error, which the SDK surfaces as a rejected promise. A well-formed call that cannot be satisfied should be a successful result with `isError: true` and a message that says what to do differently.
+Servers report a bad argument in one of two ways: as a JSON-RPC error, which the SDK surfaces as a rejected promise, or as a successful result with `isError: true`. Checkly's server does the second for both cases above, with a message that names the argument. Assert whichever your server does, and that the message says what to do differently.
 
 ## Keep every tool inside a budget
 
@@ -342,6 +350,8 @@ test('every tool is tested or deliberately skipped', async ({ mcp }) => {
 
 The skip list is the important half. "Destructive" and "costs money" are good reasons. "Hard to test" is how a tool ends up unmonitored for a year. Review the skip list when you review the contract snapshot.
 
+Against the Checkly MCP server, the first run of this test fails and names every tool without a case: that list is where you start, not a bug in the check.
+
 ## Deploy the suite as a check
 
 ```ts mcp-correctness.check.ts
@@ -366,13 +376,35 @@ new PlaywrightCheck('mcp-server-correctness', {
 
 Run it less often than the health check from the previous guide. Correctness checks do real work against real data, and a contract snapshot does not need testing every five minutes.
 
-## Verify it works
+Mind the server's rate limit. Every test opens its own connection, so one run of this suite makes about 40 requests, and Checkly's MCP server allows 60 a minute per key. Run it twice within a minute and the second run fails with `SSE error: Non-200 status code (405)`: the tester got a 429, fell back to the older SSE transport, and reports that failure instead. Wait a minute and run it again.
 
-{/* TODO before publish: paste the captured output of `npx checkly test --record` as a ```text Terminal block, then a <Frame> of the test session showing the ten tests. */}
+## Verify it works
 
 ```bash Terminal
 npx checkly test --record
 ```
+
+Against the Checkly MCP server, with the three cases above, nine tests pass and the coverage test fails, so the check fails:
+
+```text Terminal
+Running 1 checks in eu-central-1:
+
+mcp-correctness.check.ts
+  ✖ MCP server correctness (18s)
+
+1 failed, 1 total
+```
+
+The run log names the failing test and every tool that has no case yet:
+
+```text Terminal
+✘ coverage.spec.ts > every tool is tested or deliberately skipped
+Error: New tools with no coverage: grant-support-view, get-account-entitlements, list-account-members, …
+```
+
+Add a case or a skip reason for each tool the coverage test names, and run it again until all ten pass.
+
+{/* TODO before publish: a <Frame> of the test session showing the ten tests, captured from the Marketing account with npm run guides:screenshots -- --tags=guide-mcp-server-correctness. */}
 
 Then break it on purpose, because a correctness suite that cannot fail is not telling you anything. Change the canary name in `semantics.spec.ts` and the known-answer test fails with a diff of the two values. Add a fake tool name to neither `CASES` nor `SKIPPED` and the coverage check names it in the failure message. Re-run with the real values and deploy.
 

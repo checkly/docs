@@ -1,7 +1,7 @@
 ---
 title: Monitor your MCP server with Checkly
 sidebarTitle: Monitor an MCP server
-description: An HTTP 200 does not mean your MCP server works. MCP hides its failures inside successful responses, so assert the handshake, the tool list, and a real tool call from three regions.
+description: An HTTP 200 does not mean your MCP server works. Assert the handshake, the tool list and a real tool call from three regions with a Checkly Multistep check.
 canonical: 'https://www.checklyhq.com/docs/guides/monitor-mcp-server/'
 ---
 
@@ -73,7 +73,7 @@ On `2026-07-28` the protocol version and client capabilities move into a `_meta`
 
 The Checkly MCP server speaks `2026-07-28` and `2025-06-18` on the same endpoint. The check below targets `2025-06-18`, because the session handling is the part most readers need to see.
 
-{/* VERIFY before publish: which revision Checkly negotiates when a client offers 2025-06-18, whether it returns an Mcp-Session-Id, whether notifications/initialized answers 202, and whether DELETE is accepted or answers 405. Run the check once and correct the assertions. */}
+Offered `2025-06-18`, Checkly's server answers with `2025-06-18`, sends no `Mcp-Session-Id`, accepts `notifications/initialized` with a 202, and returns plain JSON rather than an SSE stream. Other servers do use sessions, which is why the check below handles both.
 
 ## Give the check a token it can use unattended
 
@@ -87,7 +87,7 @@ Which tools a session can see depends on the token's permissions, so write your 
 If a refresh token is the only option on the server you monitor, treat the check as fragile. A refresh token that rotates on use breaks the first time two runs overlap.
 </Note>
 
-Custom clients can register automatically with [Client ID Metadata Documents](/ai/mcp-server/setup#client-id-metadata-documents), which is the answer if you are building an agent rather than monitoring one.
+Custom clients can register automatically with [Client ID Metadata Documents](/ai/mcp-server/setup#connect-your-own-client-with-cimd), which is the answer if you are building an agent rather than monitoring one.
 
 ## Write the health check
 
@@ -100,7 +100,7 @@ const MCP_URL = process.env.MCP_URL!
 const MCP_TOKEN = process.env.MCP_TOKEN!
 const ACCOUNT_ID = process.env.CHECKLY_ACCOUNT_ID!
 const PROTOCOL_VERSION = '2025-06-18'
-const EXPECTED_TOOLS = ['whoami', 'list-checks', 'get-check']
+const EXPECTED_TOOLS = ['whoami', 'get-check', 'list-check-results']
 
 /**
  * Pull the JSON-RPC message for `wantId` out of a response body that may be
@@ -134,6 +134,7 @@ test('MCP server is reachable, complete and answering', async ({ request }) => {
         Accept: 'application/json, text/event-stream',
         Authorization: `Bearer ${MCP_TOKEN}`,
         'MCP-Protocol-Version': PROTOCOL_VERSION,
+        'X-Checkly-Account': ACCOUNT_ID,
         ...(sessionId ? { 'Mcp-Session-Id': sessionId } : {}),
       },
       data: body,
@@ -200,9 +201,12 @@ The `finally` block matters. A probe that calls `initialize` every minute and ne
 
 For a `2026-07-28` server, drop `initialize`, the notification and the `DELETE`, call `server/discover` if you want the capabilities, add `Mcp-Method` and `Mcp-Name` headers, and move the protocol version and client info into `_meta` on each request's params.
 
-{/* VERIFY before publish: the tool names in EXPECTED_TOOLS beyond whoami. The whoami result shape is confirmed as { userId, defaultAccountId, accounts: [{ id, name, role }], scopes }, so the ACCOUNT_ID assertion holds. Confirm the other two against tools/list. */}
+Define the check next. The token and the account id are secrets, so they stay out of the file. `secret()` reads them from your shell when you run `npx checkly test` or `npx checkly deploy`, so export them first:
 
-Define the check next. The token and the account id are secrets, so they stay out of the file.
+```bash Terminal
+export CHECKLY_SECRET_MCP_TOKEN=<your sv_ key>
+export CHECKLY_SECRET_CHECKLY_ACCOUNT_ID=<your account id>
+```
 
 ```ts mcp-health.check.ts
 import { MultiStepCheck, Frequency } from 'checkly/constructs'
@@ -295,11 +299,22 @@ new MultiStepCheck('mcp-oauth-discovery', {
 
 Run both checks from your machine against the real server first.
 
-{/* TODO before publish: paste the captured output of `npx checkly test --record` as a ```text Terminal block, then the deploy output, then a <Frame> of the check detail page. */}
-
 ```bash Terminal
 npx checkly test --record
 ```
+
+```text Terminal
+Running 2 checks in eu-central-1:
+
+mcp-health.check.ts
+  ✔ MCP server health (4s)
+mcp-oauth-discovery.check.ts
+  ✔ MCP OAuth discovery (4s)
+
+2 passed, 2 total
+```
+
+{/* TODO before publish: a <Frame> of the deployed check's detail page, captured from the Marketing account with npm run guides:screenshots -- --tags=guide-monitor-mcp-server. */}
 
 Then prove the check fails for the right reason. Add a tool name that does not exist to `EXPECTED_TOOLS` and run the test again: the tool list step fails and names the missing tool, which is exactly what you want to read in an alert at three in the morning. Revoke the token in a scratch environment and the handshake step fails instead.
 

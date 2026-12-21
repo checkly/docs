@@ -9,6 +9,7 @@ mode: "wide"
 import CheckIntent from '/snippets/check-intent.mdx';
 
 import GeneralMonitorOptionsTable from '/snippets/general-monitor-options-table.mdx';
+import { Supported, NotSupported } from '/snippets/support-icons.jsx';
 
 <Tip>
 Learn more about URL monitors in [the URL monitor overview](/detect/uptime-monitoring/url-monitors/overview).
@@ -77,12 +78,12 @@ The URL Monitoring configuration consists of specific URL monitoring options and
 <Tab title="URL monitor">
 
 | Parameter | Type | Required | Default | Description |
-|-----------|------|----------|---------|-------------|
-| `request` | `object` | ✅ | - | HTTP request configuration object |
-| `intent` | `CheckIntent` | ❌ | - | Structured guidance for root cause analysis and check repair. See [General Monitor Options](#general-monitor-options). |
-| `degradedResponseTime` | `number` | ❌ | `3000` | Response time threshold in milliseconds for degraded status. Can't exceed `maxResponseTime` (max 30000 by default) |
-| `maxResponseTime` | `number` | ❌ | `5000` | Maximum response time in milliseconds before marking as failed (max 30000 by default) |
-| `shouldFail` | `boolean` | ❌ | false | Treat HTTP error codes (4xx and 5xx) as passed. Please note that successful responses still pass. Only failed assertions will cause the check to fail. |
+|-----------|------|:--------:|---------|-------------|
+| `request` | `object` | <Supported label="Required" /> | - | HTTP request configuration object |
+| `intent` | `CheckIntent` | <NotSupported label="Not required" /> | - | Structured guidance for root cause analysis and check repair. See [General Monitor Options](#general-monitor-options). |
+| `degradedResponseTime` | `number` | <NotSupported label="Not required" /> | `3000` | Response time threshold in milliseconds for degraded status. Can't exceed `maxResponseTime` (max 30000 by default) |
+| `maxResponseTime` | `number` | <NotSupported label="Not required" /> | `5000` | Maximum response time in milliseconds before marking as failed (max 30000 by default) |
+| `shouldFail` | `boolean` | <NotSupported label="Not required" /> | false | Treat HTTP error codes (4xx and 5xx) as passed. Please note that successful responses still pass. Only failed assertions will cause the check to fail. |
 
 </Tab>
 <Tab title="General Monitor">
@@ -117,12 +118,12 @@ new UrlMonitor("url-monitor", {
 **Parameters:**
 
 | Parameter | Type | Required | Default | Description |
-|-----------|------|----------|---------|-------------|
-| `url` | `string` | ✅ | - | The HTTP(S) URL to monitor |
-| `followRedirects` | `boolean` | ❌ | `true` | Whether to automatically follow 30x redirects |
-| `ipFamily` | `IPFamily` | ❌ | `IPv4` | IP family version to use for the connection |
-| `skipSSL` | `boolean` | ❌ | `false` | Whether to skip validation of SSL certificates |
-| `assertions` | `UrlAssertion[]` | ❌ | `[]` | Response assertions using `UrlAssertionBuilder` |
+|-----------|------|:--------:|---------|-------------|
+| `url` | `string` | <Supported label="Required" /> | - | The HTTP(S) URL to monitor |
+| `followRedirects` | `boolean` | <NotSupported label="Not required" /> | `true` | Whether to automatically follow 30x redirects |
+| `ipFamily` | `IPFamily` | <NotSupported label="Not required" /> | `IPv4` | IP family version to use for the connection |
+| `skipSSL` | `boolean` | <NotSupported label="Not required" /> | `false` | Whether to skip validation of SSL certificates |
+| `assertions` | `UrlAssertion[]` | <NotSupported label="Not required" /> | `[]` | Response assertions using `UrlAssertionBuilder` |
 
 **Examples:**
 

@@ -32,16 +32,38 @@ for (const publicResource of publicResources) {
 }
 ```
 
-Asynchronous operations are supported by exporting an async function from your check files, too.
+Check files can also do asynchronous work, like fetching a list of targets, before they create monitors. Use top-level `await` in TypeScript check files and in JavaScript check files that are ES modules:
 
 ```ts __checks__/api.check.ts
 import { ApiCheck, AssertionBuilder } from 'checkly/constructs'
 import { getPublicResources } from './helpers'
 
-// an exported async function to signal that
-// this check file performs asynchronous operations
-export default async function createApiChecks() {
-  const publicResources = await getPublicResources();
+const publicResources = await getPublicResources()
+
+for (const publicResource of publicResources) {
+  new ApiCheck(`public-resource_${publicResource}`, {
+    name: `Public Resource ${publicResource}`,
+    request: {
+      url: `https://api.checkly.com${publicResource}`,
+      method: 'GET',
+      followRedirects: true,
+      skipSSL: false,
+      assertions: [ AssertionBuilder.statusCode().equals(200) ]
+    }
+  })
+}
+```
+
+Modules that your check files import can use top-level `await` too.
+
+CommonJS check files can't use top-level `await`. They can export an async function instead: the CLI calls it and waits for it before it continues.
+
+```js __checks__/api.check.js
+const { ApiCheck, AssertionBuilder } = require('checkly/constructs')
+const { getPublicResources } = require('./helpers')
+
+module.exports = async function createApiChecks () {
+  const publicResources = await getPublicResources()
 
   for (const publicResource of publicResources) {
     new ApiCheck(`public-resource_${publicResource}`, {
@@ -57,6 +79,10 @@ export default async function createApiChecks() {
   }
 }
 ```
+
+<Warning>
+Prefer top-level `await`, and convert CommonJS check files to TypeScript or ES modules to use it. Monitors created inside an exported function can't be exported or kept in top-level variables, which other CLI features rely on: the [deploy plan](/cli/deploy-plans) shows them under generated names instead of your variable names, [updating your code with changes made in Checkly](/cli/deploy-plans#updating-your-code-with-changes-made-in-checkly) can't reference them from other files, and [`checkly import`](/cli/checkly-import) can't reuse them in the code it generates.
+</Warning>
 
 ## Separate groups for prod and pre-prod
 

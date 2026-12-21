@@ -1,6 +1,7 @@
 ---
 title: 'Agent Configuration'
 description: "Configure the Checkly Agent for a private location with environment variables for API keys, proxies, job concurrency, log level, dependency caching, and health probes."
+sidebarTitle: 'Agent Configuration'
 canonical: 'https://www.checklyhq.com/docs/platform/private-locations/agent-configuration/'
 ---
 
@@ -163,6 +164,10 @@ docker run -v ~/certificate.pem:/checkly/certificate.pem -e NODE_EXTRA_CA_CERTS=
 ```
 
 Alternatively, you can tell the Node.js worker to accept unauthorized certificates with the environment variable `NODE_TLS_REJECT_UNAUTHORIZED=0`. This can be appended to your `docker run ..` command with the `-e` flag.
+
+<Warning>
+These steps don't make Browser checks trust your certificate: Chromium uses its own certificate store, so a site signed by your internal CA fails with `net::ERR_CERT_AUTHORITY_INVALID`. Until the agent supports this, set [`ignoreHTTPSErrors: true`](/detect/synthetic-monitoring/browser-checks/playwright-support) in your check, or contact support for a workaround that keeps certificate checks on.
+</Warning>
 
 ## Health Probe Endpoints
 

@@ -9,6 +9,7 @@ mode: "wide"
 import CheckIntent from '/snippets/check-intent.mdx';
 
 import GeneralMonitorOptionsTable from '/snippets/general-monitor-options-table.mdx';
+import { Supported, NotSupported } from '/snippets/support-icons.jsx';
 
 <Tip>
 Learn more about ICMP monitors in [the ICMP monitor overview](/detect/uptime-monitoring/icmp-monitors/overview).
@@ -74,11 +75,11 @@ ICMP monitors have their own ICMP-specific settings, plus the standard monitor o
 <Tab title="ICMP monitor settings">
 
 | Parameter | Type | Required | Default | Description |
-|-----------|------|----------|---------|-------------|
-| `request` | `object` | ✅ | - | ICMP request configuration object |
-| `intent` | `CheckIntent` | ❌ | - | Structured guidance for root cause analysis and check repair. See [General Monitor Options](#general-monitor-options). |
-| `degradedPacketLossThreshold` | `number` | ❌ | `10` | Packet loss percentage at which the monitor is marked as degraded |
-| `maxPacketLossThreshold` | `number` | ❌ | `20` | Packet loss percentage at which the monitor is marked as failed |
+|-----------|------|:--------:|---------|-------------|
+| `request` | `object` | <Supported label="Required" /> | - | ICMP request configuration object |
+| `intent` | `CheckIntent` | <NotSupported label="Not required" /> | - | Structured guidance for root cause analysis and check repair. See [General Monitor Options](#general-monitor-options). |
+| `degradedPacketLossThreshold` | `number` | <NotSupported label="Not required" /> | `10` | Packet loss percentage at which the monitor is marked as degraded |
+| `maxPacketLossThreshold` | `number` | <NotSupported label="Not required" /> | `20` | Packet loss percentage at which the monitor is marked as failed |
 
 </Tab>
 <Tab title="General Monitor Settings">
@@ -113,11 +114,11 @@ new IcmpMonitor('icmp-monitor', {
 **Parameters:**
 
 | Parameter | Type | Required | Default | Description |
-|-----------|------|----------|---------|-------------|
-| `hostname` | `string` | ✅ | - | The target host (domain name or IP address) |
-| `pingCount` | `number` | ❌ | `10` | Number of ICMP Echo Request packets to send per check run (1-50, default: 10) |
-| `assertions` | `IcmpAssertion[]` | ❌ | `[]` | Response assertions using the `IcmpAssertionBuilder` |
-| `ipFamily` | `string` | ❌ | `IPv4` | IP family selection (IPv4, IPv6) |
+|-----------|------|:--------:|---------|-------------|
+| `hostname` | `string` | <Supported label="Required" /> | - | The target host (domain name or IP address) |
+| `pingCount` | `number` | <NotSupported label="Not required" /> | `10` | Number of ICMP Echo Request packets to send per check run (1-50, default: 10) |
+| `assertions` | `IcmpAssertion[]` | <NotSupported label="Not required" /> | `[]` | Response assertions using the `IcmpAssertionBuilder` |
+| `ipFamily` | `string` | <NotSupported label="Not required" /> | `IPv4` | IP family selection (IPv4, IPv6) |
 
 </ResponseField>
 

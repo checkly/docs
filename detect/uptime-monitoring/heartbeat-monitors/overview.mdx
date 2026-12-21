@@ -1,6 +1,6 @@
 ---
 title: Heartbeat monitors
-description:  Ensure your automated processes are running as expected.
+description: 'Use Checkly heartbeat monitors to detect missed cron jobs, scheduled tasks, backups, and other recurring processes.'
 sidebarTitle: Overview
 canonical: 'https://www.checklyhq.com/docs/detect/uptime-monitoring/heartbeat-monitors/overview/'
 ---
@@ -49,11 +49,54 @@ The heartbeat monitoring process is straightforward. Once created, your Heartbea
 3. **Add the ping** - Include a simple HTTP request in your task's success path
 4. **Monitor results** - Checkly tracks pings and alerts you if a ping is missed or delayed
 
+## Schedule
+
+A Heartbeat monitor has one of two schedule types:
+
+- **Interval**: a period, such as every 1 day. Use it for jobs that run at a fixed interval, or that start again a fixed time after the previous run.
+- **Cron**: a cron expression and a time zone. Use it for jobs that run at set times of the day or week, such as `0 15 * * 1-5` for 15:00 on weekdays. A monitor with this schedule doesn't alert on the weekend, when the job doesn't run.
+
+### Cron expressions
+
+A cron expression has five fields: minute, hour, day of month, month and day of week. Each field takes a number, `*`, a range (`1-5`), a list (`1,15`) or a step (`*/15`). Months and days of the week also take names, such as `JAN` or `MON`.
+
+| Expression | Expected |
+| ---------- | -------- |
+| `0 15 * * 1-5` | 15:00 on Monday to Friday |
+| `*/15 * * * *` | Every 15 minutes |
+| `0 6 1 * *` | 06:00 on the first day of each month |
+| `30 2 * * *` with time zone `Europe/Berlin` | 02:30 Berlin time every day, in summer and in winter |
+
+Checkly refuses an expression that:
+
+- restricts both the day of month and the day of week. One of the two fields must be `*`.
+- never matches a date, such as `0 0 31 2 *`.
+- uses `@daily`-style names, a seconds field, or the characters `L`, `W`, `#` and `?`.
+
+### Time zones
+
+The expression is read in the time zone you pick, `UTC` by default, and follows that zone's daylight saving time changes. When the clocks change:
+
+- A time that doesn't exist that day, because the clocks go forward, moves to the first time after the change. With `30 2 * * *` in `Europe/Berlin`, the job is expected at 03:00 on that day.
+- A time that happens twice, because the clocks go back, is expected once, at its first occurrence. An expression that matches every hour, such as `30 * * * *`, matches both.
+
+### Describe the schedule in words
+
+In the Checkly app, you can describe the schedule in plain words, such as "every weekday at 3pm Berlin time", and select **Fill in**. AI fills in the cron expression and the time zone. Check them, and the next scheduled times shown below them, before you save. A description has at most 200 characters, and how often you can fill in a schedule per minute and per day is limited.
+
+![The Schedule and Grace settings of a Heartbeat monitor with the cron expression 0 15 * * 1-5, the Europe/Berlin time zone and the next scheduled times](/images/heartbeat-monitors/heartbeat-cron-schedule.png)
+
+### Changing the schedule type
+
+You can switch a monitor between an interval and a cron schedule at any time. When you save a new schedule on a monitor that has already received a ping, the next expected ping is set from the time you save: one period later for an interval, or the next time the cron expression matches. A monitor that has not received a ping yet keeps waiting for its first one.
+
 ## Grace Period
 
 The **grace period** provides extra time before alerting.
 
 For example, a daily backup job scheduled to run at 2:00 PM with a 30-minute grace period will trigger an alert if no ping is received by 2:30 PM.
+
+With a cron schedule, the grace period is added after each scheduled time, and it must be greater than 0: it is how long the job has to ping. A ping between the scheduled time and the end of the grace period is on time. A ping up to 5 seconds before a scheduled time counts for that time, so a job that pings right at its start isn't marked as early.
 
 Choose grace periods based on:
 - Normal variance in your job execution time
@@ -70,6 +113,8 @@ The heartbeat timer works predictably:
 - **Deactivation resets everything** - Pausing and resuming a monitor restarts timing
 
 This means if your job is supposed to run every 6 hours but runs late at hour 7, the next ping will be expected at hour 13 (7 + 6), not hour 12.
+
+With a cron schedule, the next ping is always expected at the next time the expression matches, so a late ping doesn't move the schedule. If a weekday job with `0 15 * * 1-5` pings at 15:20 on a Friday, the next ping is expected on Monday at 15:00. A ping more than 5 seconds before a scheduled time doesn't count for it: that time is still expected.
 
 ![Understanding how grace periods and timing work in heartbeat monitoring](/images/heartbeat-monitors/heartbeats-grace.jpg)
 
@@ -99,7 +144,7 @@ You can manually send pings via the Checkly UI. Use this to start the check time
 
 ## Heartbeat monitor results
 
-Heartbeat monitor results show information about the ping request, like when it was recieved and its source.
+Heartbeat monitor results show information about the ping request, like when it was received and its source.
 
 ![Using the Heartbeat monitor results view](/images/docs/images/monitoring/check-results-heartbeat.png)
 
@@ -107,11 +152,13 @@ The state indicates when your scheduled job pinged the Heartbeat monitor, relati
 
 | State    | Description |
 | -------- | ------- |
-| `EARLY` | Ping recieved before the expected time |
-| `RECEIVED` | Ping recieved right at the expected time |
-| `GRACE` | Ping recieved after the expected time, during the grace period |
-| `LATE` | Ping recieved during the few seconds between the end of the grace period and before the monitor is marked as failing. This is very rare |
-| `FAILING` | No ping recieved by the end of the grace period. Indicates a failing Heartbeat monitor |
+| `EARLY` | Ping received before the expected time |
+| `RECEIVED` | Ping received right at the expected time |
+| `GRACE` | Ping received after the expected time, during the grace period |
+| `LATE` | Ping received during the few seconds between the end of the grace period and before the monitor is marked as failing. This is very rare |
+| `FAILING` | No ping received by the end of the grace period. Indicates a failing Heartbeat monitor |
+
+With a cron schedule, a ping is `EARLY` when it arrives more than 5 seconds before the scheduled time, `RECEIVED` when it arrives between the scheduled time and the end of the grace period, and `LATE` after that.
 
 The source shows where your ping originated, determined by the `origin` and `referer` request headers.
 

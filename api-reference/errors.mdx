@@ -1,0 +1,58 @@
+---
+title: 'Errors'
+sidebarTitle: 'Errors'
+description: 'Read the error responses of the Checkly Public API, including the body of a validation error and which of its fields are stable.'
+canonical: 'https://www.checklyhq.com/docs/api-reference/errors/'
+---
+
+The Checkly Public API answers a failed request with a `4xx` or `5xx` status code and a JSON body:
+
+| Field | Description |
+| --- | --- |
+| `statusCode` | The HTTP status code, for example `400`. |
+| `error` | The HTTP status text, for example `Bad Request`. |
+| `message` | A description of the error for people to read. |
+| `errorCode` | Only on some errors: a machine-readable reason, for example `ERR_ACCOUNT_NOT_ACCESSIBLE` on a `403` when the account in the `X-Checkly-Account` header is not accessible with your API key. |
+
+The status codes each endpoint can return are listed on its page in the API reference.
+
+## Validation errors
+
+When the path parameters, query parameters, headers, or request body do not match what the endpoint accepts, the API answers `400 Bad Request`. Validation reports every problem it finds in that part of the request at once, not only the first. The body adds these fields:
+
+| Field | Description |
+| --- | --- |
+| `validation.source` | The part of the request that failed: `params`, `query`, `headers`, or `payload`. |
+| `validation.keys` | The paths of the problems, each joined with dots, for example `request.assertions.0.source`. Holds at most 100 entries. |
+| `validation.moreKeys` | Only when there are more than 100 keys: how many more there are than `validation.keys` lists. |
+| `errors` | One entry for each problem, at most 100. Each entry has a `path`, the object keys and array indexes from the root of that part of the request to the problem, for example `["request", "assertions", 0, "source"]`; a `code` naming the kind of problem, for example `invalid_type`, `too_big`, or `unrecognized_keys`; and a `message` for people to read. |
+| `moreErrors` | Only when there are more than 100 problems: how many more there are than `errors` lists. |
+
+For example, `GET /v1/checks?limit=101` asks for more than the 100 checks a page can hold and returns:
+
+```json
+{
+  "statusCode": 400,
+  "error": "Bad Request",
+  "message": "\"limit\" Too big: expected number to be <=100",
+  "validation": {
+    "source": "query",
+    "keys": ["limit"]
+  },
+  "errors": [
+    {
+      "path": ["limit"],
+      "code": "too_big",
+      "message": "Too big: expected number to be <=100"
+    }
+  ]
+}
+```
+
+An unknown key is its own entry with the code `unrecognized_keys`. Its `path` is the path of its object followed by the key, so `GET /v1/checks?limt=10` gives the path `["limt"]` and the key `limt`.
+
+In a JSON request body, send numbers and booleans as JSON numbers and booleans, for example `10` and `true`, not as the strings `"10"` and `"true"`.
+
+<Warning>
+  The text of `message`, and of each `message` in `errors`, can change at any time. Do not parse it or compare it in your code. To handle an error in code, use `statusCode`, `error`, `errorCode`, `validation.source`, `validation.keys`, `validation.moreKeys`, `moreErrors`, and the `path` and `code` of each entry in `errors`.
+</Warning>

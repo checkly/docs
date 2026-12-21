@@ -5,6 +5,11 @@ The committed baseline makes adoption incremental: existing violations are
 reported but do not fail CI. A violation disappears automatically when its
 content is fixed; regenerate the baseline in the same change to remove resolved
 entries. Do not add a new baseline entry without reviewing the underlying page.
+
+Violation IDs never contain line numbers, so editing a page above an accepted
+violation does not turn it into a new one. Each ID is counted, and the check
+fails only when a count goes above its baseline (for example, a second bare
+code fence in a file that had one).
 """
 
 import argparse
@@ -20,6 +25,9 @@ BASELINE = ROOT / ".github" / "content-quality-baseline.json"
 EXCLUDED_DIRS = {".git", "node_modules", "api-reference-old", "skills"}
 EDITORIAL_EXCLUDED_PREFIXES = ("api-reference/", "snippets/")
 INTERNAL_DOCS_HOSTS = ("checklyhq.com/docs", "www.checklyhq.com/docs", "docs.checklyhq.com")
+# Machine-readable resources (llms.txt, per-page .md, JSON) are linked by full
+# URL on purpose. Only links to rendered pages should be relative.
+RESOURCE_SUFFIXES = (".txt", ".md", ".json")
 
 
 def mdx_files():
@@ -75,9 +83,11 @@ def navigation_pages():
     return pages
 
 
-def add(violations, rule, path, detail):
+def add(violations, rule, path, detail, line=None):
+    """Record one occurrence. `detail` is part of the ID; `line` is only shown."""
     violation_id = f"{rule}|{path}|{detail}"
-    violations[violation_id] = {"rule": rule, "path": path, "detail": detail}
+    entry = violations.setdefault(violation_id, {"rule": rule, "path": path, "detail": detail, "lines": []})
+    entry["lines"].append(line)
 
 
 def scan():
@@ -121,20 +131,23 @@ def scan():
             fence = re.match(r"^\s*```(.*)$", line)
             if fence:
                 if not in_fence and not fence.group(1).strip():
-                    add(violations, "code-fence-language", rel, f"line {line_number}")
+                    add(violations, "code-fence-language", rel, "code fence without a language", line_number)
                 in_fence = not in_fence
                 continue
             if in_fence:
                 continue
 
             if re.match(r"^#\s+\S", line):
-                add(violations, "source-h1", rel, f"line {line_number}")
+                add(violations, "source-h1", rel, line.lstrip("#").strip(), line_number)
 
             destinations = re.findall(r"(?:\[[^\]]*\]\(|\bhref=[\"'])(https?://[^\s)\"']+)", line)
             for destination in destinations:
                 host_and_path = re.sub(r"^https?://", "", destination).casefold()
+                resource_path = re.split(r"[?#]", host_and_path, maxsplit=1)[0]
+                if resource_path.endswith(RESOURCE_SUFFIXES):
+                    continue
                 if any(host_and_path.startswith(host) for host in INTERNAL_DOCS_HOSTS):
-                    add(violations, "absolute-internal-link", rel, f"line {line_number}: {destination}")
+                    add(violations, "absolute-internal-link", rel, destination, line_number)
 
     for rule, groups in (("duplicate-title", titles), ("duplicate-description", descriptions)):
         for value, paths in groups.items():
@@ -146,16 +159,20 @@ def scan():
 
 
 def load_baseline():
+    """Map each accepted violation ID to how many occurrences are accepted."""
     if not BASELINE.exists():
-        return set()
+        return {}
     data = json.loads(BASELINE.read_text(encoding="utf-8"))
-    return set(data.get("violations", []))
+    return {violation_id: int(count) for violation_id, count in data.get("violations", {}).items()}
 
 
 def write_baseline(violations):
     payload = {
-        "description": "Accepted pre-AEO-003 content violations. Fix entries; do not add regressions.",
-        "violations": sorted(violations),
+        "description": (
+            "Accepted content violations, as ID -> number of occurrences. "
+            "Fix entries; do not add regressions."
+        ),
+        "violations": {violation_id: len(violations[violation_id]["lines"]) for violation_id in sorted(violations)},
     }
     BASELINE.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
     print(f"Wrote {BASELINE.relative_to(ROOT)} with {len(violations)} violations.")
@@ -172,9 +189,9 @@ def main():
         return 0
 
     baseline = load_baseline()
-    current = set(violations)
-    new = sorted(current - baseline)
-    resolved = sorted(baseline - current)
+    current = {violation_id: len(item["lines"]) for violation_id, item in violations.items()}
+    new = sorted(vid for vid, count in current.items() if count > baseline.get(vid, 0))
+    resolved = sorted(vid for vid, count in baseline.items() if current.get(vid, 0) < count)
 
     if resolved:
         print(f"Resolved baseline violations: {len(resolved)} (run with --update-baseline to prune them).")
@@ -182,10 +199,15 @@ def main():
         print(f"Content quality check FAILED with {len(new)} new violation(s):", file=sys.stderr)
         for violation_id in new:
             item = violations[violation_id]
-            print(f"  - [{item['rule']}] {item['path']}: {item['detail']}", file=sys.stderr)
+            lines = ", ".join(str(line) for line in item["lines"] if line is not None)
+            where = f" (line {lines})" if lines else ""
+            accepted = baseline.get(violation_id, 0)
+            extra = f" [{current[violation_id]} found, {accepted} accepted]" if accepted else ""
+            print(f"  - [{item['rule']}] {item['path']}{where}: {item['detail']}{extra}", file=sys.stderr)
         return 1
 
-    print(f"Content quality check passed ({len(current)} accepted baseline violations, 0 new).")
+    total = sum(current.values())
+    print(f"Content quality check passed ({total} accepted baseline violations, 0 new).")
     return 0
 
 

@@ -42,6 +42,24 @@ Playwright Check Suites do not appear in this hierarchy because they use `engine
 
 > Overriding the global, account-level runtime for a few checks is **the recommended way to check for compatibility issues** before committing to a new global runtime. Note the hierarchy: the **check** runtime takes precedence over the **group** runtime, which takes precedence over the **global account** runtime.
 
+## Beta runtimes
+
+Runtime `2027.01` is in beta. It includes Node.js 26 and Playwright 1.66. Beta runtimes can still change, so try one on a few checks before you use it for a whole group or account.
+
+To pick a beta runtime in the Checkly app, turn on **Beta runtimes** on the **Runtime** card in [**Global settings**](https://app.checklyhq.com/settings/account/global-settings#settings-card-runtime). The Checkly CLI, Terraform and the API accept beta runtimes without this setting.
+
+What changes from `2026.04`:
+
+- Some npm packages were removed, for example `mysql` (use `mysql2` instead). Click **View details** on the **Runtime** card for the package list.
+- In Multistep checks, `response.url()` returns the real URL. Review assertions that compare URLs.
+- In API check setup and teardown scripts, `toObject()` from `protobufjs` ignores type options such as `longs: String`. Use `message.toJSON()` instead.
+
+<Warning>
+Runtime `2027.01` does not run on [private locations](/platform/private-locations/overview) yet. Use it for Browser, Multistep and API checks in public locations only. This also applies when a check gets the runtime or the private location from its group, or the runtime from the account default.
+
+In a private location, Browser and Multistep checks on `2027.01` are canceled without an alert, and API checks with setup or teardown scripts fail.
+</Warning>
+
 ## How we update and release new runtimes
 
 We ship new runtimes with a regular cadence. This is what you can expect from us:

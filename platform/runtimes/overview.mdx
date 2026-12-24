@@ -50,14 +50,17 @@ To pick a beta runtime in the Checkly app, turn on **Beta runtimes** on the **Ru
 
 What changes from `2026.04`:
 
-- Some npm packages were removed, for example `mysql` (use `mysql2` instead). Click **View details** on the **Runtime** card for the package list.
-- In Multistep checks, `response.url()` returns the real URL. Review assertions that compare URLs.
-- In API check setup and teardown scripts, `toObject()` from `protobufjs` ignores type options such as `longs: String`. Use `message.toJSON()` instead.
+- Some npm packages were removed, for example `mysql` (use `mysql2` instead). `checkly deploy` fails if a check imports one of them. For the full list, turn on **Beta runtimes** on the **Runtime** card, click **View details** and select `2027.01`.
+- Several npm packages have a new major version, for example `zod` 4, `uuid` 14, `graphql` 17 and `twilio` 6. Read their changelogs if your scripts import them.
+- In Browser and Multistep checks that send requests with Playwright's `request`, `response.url()` returns the final URL, with variables and `baseURL` filled in and redirects followed. On `2026.04` it returns the URL as written in the script, for example `{{BASE_URL}}/users`. Review assertions that compare URLs.
+- In API check setup and teardown scripts, `toObject()` from `protobufjs` ignores type options such as `longs: String`. Use `message.toJSON()` instead. It returns 64-bit integers as strings, enums as names and bytes as base64.
 
 <Warning>
-Runtime `2027.01` does not run on [private locations](/platform/private-locations/overview) yet. Use it for Browser, Multistep and API checks in public locations only. This also applies when a check gets the runtime or the private location from its group, or the runtime from the account default.
+Runtime `2027.01` does not run on [private locations](/platform/private-locations/overview) yet. Use it in public locations only.
 
-In a private location, Browser and Multistep checks on `2027.01` are canceled without an alert, and API checks with setup or teardown scripts fail.
+The Checkly CLI, Terraform and the API refuse a check or group that sets both `2027.01` and a private location. An account with private locations cannot make `2027.01` its default, but an account that already uses it as the default can still add a private location.
+
+The Checkly app saves this combination and shows a warning. A check can also inherit the runtime or the private location from its group, or the runtime from the account default. In these cases, Browser and Multistep checks in the private location are canceled without an alert, and API checks with setup or teardown scripts fail.
 </Warning>
 
 ## How we update and release new runtimes

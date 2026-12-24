@@ -54,6 +54,7 @@ What changes from `2026.04`:
 - Several npm packages have a new major version, for example `zod@4`, `uuid@14`, `graphql@17` and `twilio@6`. Read their changelogs if your scripts import them.
 - In Browser and Multistep checks that send requests with Playwright's `request`, `response.url()` returns the final URL, with variables and `baseURL` filled in and redirects followed. On `2026.04` it returns the URL as written in the script, for example `{{BASE_URL}}/users`. Review assertions that compare URLs.
 - In API check setup and teardown scripts, `toObject()` from `protobufjs` ignores type options such as `longs: String`. Use `message.toJSON()` instead. It returns 64-bit integers as strings, enums as names and bytes as base64.
+- In API checks, setup and teardown scripts are stopped after [10 seconds each](/detect/synthetic-monitoring/api-checks/setup-and-teardown), the documented limit. On `2026.04`, a script could run for about 20 seconds before it was stopped.
 
 <Warning>
 Runtime `2027.01` does not run on [private locations](/platform/private-locations/overview) yet. Use it in public locations only.

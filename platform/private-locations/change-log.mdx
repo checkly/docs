@@ -17,6 +17,12 @@ Learn more about:
 
 ## Full release history
 
+<Update label="v8.20.0" tags={["December 2026"]}>
+- Browser and Multistep checks now run as the agent's operating system user without the vm2 sandbox. Scripts can access the private location API key and files from concurrent checks. Before upgrading, separate checks from authors who do not trust each other into different private locations and isolate each agent from sensitive files and services.
+- If you use `ALLOW_LIST_PATHS`, mount inputs read-only and use absolute paths. The agent skips relative paths, the temporary directory itself and its parent directories. For example, use `/tmp/inputs` instead of `/tmp`.
+- If you enable `ENABLE_MEMORY_MANAGEMENT`, Browser and Multistep checks now share the memory limit with Playwright Check Suites. The default is 95% of the smaller of the container memory limit and host RAM. Set `MEMORY_LIMIT_BYTES` to override it.
+</Update>
+
 <Update label="v8.19.2" tags={["December 2026"]}>
 - The agent now bundles Node.js 26.15.1 for Playwright Check Suites. This fixes a [security vulnerability in `JSON.parse()`](https://nodejs.org/en/blog/vulnerability/december-2026-json-parse-vulnerability).
 </Update>

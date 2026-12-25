@@ -122,7 +122,7 @@ Review with `git diff`, then run `npx checkly deploy` again.
 The CLI only writes what it can write without guessing. Anything it can't write is listed under `Not updated · edit these by hand`, with the reason. The most common reasons:
 
 - The value refers to a construct that isn't exported. The CLI tells you how to export it.
-- Checkly does not return the value: a secret, a locked variable or an alert channel credential.
+- Checkly does not return the value: a secret, a locked variable or an alert channel credential that changed in Checkly or that your code doesn't hold. A list or object around one, such as `environmentVariables` or request `headers`, is still written, keeping the value exactly as your code spells it.
 - The value is a script or code bundle.
 - Your code builds the value from a variable, a spread or a computed expression, rather than writing it out. This includes a check's or group's `alertChannels` or `privateLocations` list.
 - The construct is declared in a module that several files import, as alert channels often are.

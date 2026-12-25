@@ -384,7 +384,7 @@ The same order can fit other systems whose output varies: send a fixed input who
 
 Change five things: the facts, question, and criteria in `rules.ts`, the body of `askBot`, the code assertions in `support-bot.spec.ts`, the opening of the judge prompt, and the two fixed answers with their expected scores in `judge.spec.ts`. Each judge question in the table becomes one or more criteria in `rules.ts`, worded as a statement with a yes or no answer.
 
-If asking your system changes data, as an agent that files a ticket does, point the check at a test account and remove what each run creates. If your system is not reachable from the internet, run the checks from a [private location](/platform/private-locations/overview).
+If asking your system changes data, as an agent that files a ticket does, point the check at a test account and remove what each run creates. If your system is not reachable from the internet, run the answer check from a [private location](/platform/private-locations/overview). Set `privateLocations` and `locations: []` on that check, not in `checkly.config.ts`: a private location there also reaches the `testOnly` judge check, and `npx checkly deploy` then fails. For test sessions, add `--private-location` with the location's slug to `npx checkly test`.
 
 ## Run each question at its own rate
 

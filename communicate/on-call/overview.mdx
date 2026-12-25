@@ -5,9 +5,9 @@ sidebarTitle: 'Overview'
 canonical: 'https://www.checklyhq.com/docs/communicate/on-call/overview/'
 ---
 
-<Note>
-On-call and incident response are in beta and available on [Enterprise plans](https://www.checklyhq.com/pricing/). To turn them on for your account, contact your account executive or [contact us in the Checkly Web App](https://app.checklyhq.com/?support=true).
-</Note>
+import OnCallBetaNote from '/snippets/on-call-beta-note.mdx';
+
+<OnCallBetaNote />
 
 On-call decides who gets paged when an alert arrives, and when. You build it from a few pieces: teams own schedules, schedules decide who is on call, and escalation policies decide who is paged and in which order.
 
@@ -57,15 +57,17 @@ To see your own shifts across all schedules, use [My on-call](/communicate/on-ca
 
 ## Import from another tool
 
-If you page with PagerDuty or Opsgenie today, the **Import** tab brings your people, teams, schedules and escalation policies over.
+If you page with PagerDuty or Opsgenie today, the **Import** tab brings your people, teams, schedules, escalation policies, alert sources and routing rules over.
 
 1. Pick the tool you page with.
 2. Paste a read-only API key and pick the region, then click **Test connection**. Checkly uses the key only to read your setup and never stores it.
-3. Review what was read. Each item is **Ready**, **Needs a look** or **Cannot import yet**. Untick anything you want to leave behind. People are matched to Checkly users by email, and no invites are sent.
+3. Review what was read. Each item is **Ready**, **Needs a look** or **Cannot import yet**. Untick anything you want to leave behind. Rows Checkly cannot import stay unticked and show the reason. People are matched to Checkly users by email. You can invite the others here. Once they join, read the setup again to import them.
 4. Click **Import** (the button shows how many items are ticked).
 
 ![The Import tab with the tools you can import from](/images/docs/images/on-call/oncall_import.png)
 
-The import changes nothing in your other tool. Upcoming overrides come along; past overrides and Opsgenie team routing rules are not imported. If an import stops, run it again: what it already created is reused. Alert sources and routing rules are not imported: set them up in Checkly.
+The import changes nothing in your other tool. Upcoming overrides come along; past overrides are not imported. If an import stops, run it again: what it already created is reused.
+
+Imported routing rules go to the top of your list and apply only to the imported sources.
 
 People on imported schedules get Checkly's handoff emails from their next handoff. Turn them off in each schedule's settings.

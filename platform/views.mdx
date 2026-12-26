@@ -1,11 +1,11 @@
 ---
 title: 'Views'
-description: 'Save the filters of a list in the Checkly app as a named view, keep it private or share it with your account, and arrange your own views bar.'
+description: 'Save the filters of a list in the Checkly app as a named view, keep it private or share it with your account, and group views in folders.'
 sidebarTitle: 'Views'
 canonical: 'https://www.checklyhq.com/docs/platform/views/'
 ---
 
-A view is a named set of filters for a list in the Checkly app. Views sit in a bar above the filter field. Each view is private or shared with the account. Every member arranges their own bar.
+A view is a named set of filters for a list in the Checkly app. Views sit in a bar above the filter field. Each view is private or shared with the account. You can group views in [folders](#group-views-in-folders).
 
 <Frame>
   <img className="block dark:hidden" src="/images/views/monitors-view-tabs.png" alt="The All, Passing, Degraded and Failing views and a private view in the views bar, each showing a counter, above the filter field" />
@@ -39,7 +39,7 @@ A view stores the [filters](/platform/filters) in the filter field, their groups
 
 ## How views work
 
-- **All** is always first in the bar. It shows the list without filters.
+- **All** is always first in the bar. It shows the list without filters. Shared views come next, then your private views.
 - Selecting a view replaces the filters on screen with the view's filters.
 
 ## Create a view
@@ -74,7 +74,8 @@ The menu first says whether the view is private or who shared it. Then it lists 
 
 - **Counter** picks the number the view shows, on screens that have [counters](#counters).
 - **Rename** edits the name in place. Double-clicking a view does the same.
-- **Move left** and **Move right** reorder your bar.
+- **Move to folder** puts the view in a [folder](#group-views-in-folders).
+- **Move left** and **Move right** reorder the bar. In a folder, they are **Move up** and **Move down**.
 - **Hide from bar** or **Show in bar**.
 - **Share with account** or **Make private**.
 - **Delete**. Deleting a shared view asks for confirmation, because it removes the view for everyone.
@@ -84,11 +85,27 @@ The menu first says whether the view is private or who shared it. Then it lists 
   <img className="hidden dark:block" src="/images/views/view-options-menu-dark.png" alt="The View options menu of a private view, with the Counter submenu open and Failing selected" />
 </Frame>
 
+## Group views in folders
+
+A folder holds views and other folders, up to three levels deep. Shared folders hold shared views and show for the whole account. Private folders hold your private views.
+
+- **Create a folder:** right-click a view and choose **Move to folder > New folder**. Pick an icon, type a name and click **Create folder**. The view moves into the new folder, which is private or shared like the view.
+- **Add a view:** drag it onto the folder, or choose **Move to folder** in the view's menu. **No folder** takes it out again.
+- **Open a folder:** click it and select a view. The bar then shows the view's name next to the folder's name.
+
+Right-click a folder to open its menu:
+
+- **Counter** picks the number the folder shows, on screens that have [counters](#counters). A check that is in several of its views counts once.
+- **Edit** changes the name and icon.
+- **New folder inside** adds a folder one level down.
+- **Move to folder**, **Move left**, **Move right** and **Hide from bar** work as they do for views.
+- **Delete** removes the folder and keeps the views and folders in it.
+
 ## Private and shared views
 
 A **private** view belongs to you. You can rename it, change its filters or delete it. Nobody else sees it.
 
-A view **shared with the account** shows in the bar of every member who can see shared views. To share one of your private views, choose **Share with account** in its menu.
+A view **shared with the account** shows in the bar of every member who can see shared views. To share one of your private views, choose **Share with account** in its menu. If the view is in a private folder, sharing takes it out of the folder.
 
 **Make private** turns a shared view back into a private one. It goes back to the member who shared it if they're still in the account. Otherwise it becomes yours.
 
@@ -96,25 +113,25 @@ If a teammate deletes the view you're looking at, or makes it private, its filte
 
 ### Permissions
 
-Your own private views and the order of your bar need no permission. Shared views need these:
+Your own private views and folders, and hiding views from your bar, need no permission. Shared views and folders need these:
 
 | Permission | What it allows | Built-in roles |
 |------------|----------------|----------------|
 | View shared views | See the views shared with the account, on their screens and in **Account settings > Views** | All roles |
-| Share views | Share one of your own views with the account | Owner, Admin, Read & Write |
-| Edit shared views | Rename shared views and change their filters and counter | Owner, Admin, Read & Write |
-| Delete shared views | Delete shared views, or make one private again | Owner, Admin, Read & Write |
+| Share views | Share one of your own views with the account, create shared folders, and arrange shared views and folders | Owner, Admin, Read & Write |
+| Edit shared views | Change the name, filters and counter of shared views, and the name, icon and counter of shared folders | Owner, Admin, Read & Write |
+| Delete shared views | Delete shared views and folders, or make a view private again | Owner, Admin, Read & Write |
 
 [Custom roles](/admin/team-management/custom-roles) (beta) can grant these permissions one by one when enabled for your account. They're listed under **Shared views**. See [Team member roles](/admin/team-management/overview#team-member-roles) for the built-in roles.
 
 ## Arrange your bar
 
-Your bar is yours. Reordering or hiding views changes only your own bar. Your teammates' bars stay as they are.
+Shared views and folders have one order for the whole account. Moving one changes the bar of every member and needs the **Share views** [permission](#permissions). Reordering your private views, or hiding a view or folder, changes only your own bar.
 
-- **Reorder:** drag a view, or use **Move left** and **Move right**. **All** stays first.
+- **Reorder:** drag a view, or use **Move left** and **Move right**. **All** stays first. Shared views stay before private ones.
 - **Hide:** choose **Hide from bar**. Hiding the selected view switches you back to **All**.
-- **Find hidden views:** open the menu at the end of the bar. Its label is the number of views it holds, such as **+3**. Hidden views are listed under **Hidden**. Views that don't fit the width of the screen are listed there too.
-- **Show a hidden view:** select it in that menu. It goes back to the end of your bar. **Show in bar** does the same without selecting it.
+- **Find hidden views:** open the menu at the end of the bar. Its label is the number of views and folders it holds, such as **+3**. Hidden views and folders are listed under **Hidden**. Views that don't fit the width of the screen are listed there too.
+- **Show a hidden view:** select it in that menu. It goes back to its place in your bar. **Show in bar** does the same without selecting it.
 
 Right-clicking a view in that menu opens its options too.
 
@@ -124,7 +141,7 @@ Right-clicking a view in that menu opens its options too.
 </Frame>
 
 <Note>
-On a phone, the bar scrolls sideways. Press and hold a view to drag it. Use **View options** instead of right-clicking.
+On a phone, the bar scrolls sideways. Press and hold a view to drag it. Use **View options** instead of right-clicking a view. Tap a folder to see its views and options.
 </Note>
 
 ## Share a link to a view
@@ -149,7 +166,9 @@ Each view's menu has:
 - **Rename**, with **Edit shared views**.
 - **Delete**, with **Delete shared views**.
 
-Private views don't appear here. The page is available to members with **View shared views**.
+Shared folders are listed with the views they hold. A folder's menu has **Edit** and **Delete**.
+
+Private views and folders don't appear here. The page is available to members with **View shared views**.
 
 <Frame>
   <img className="block dark:hidden" src="/images/views/account-settings-views.png" alt="The Views page in Account settings has a table of shared views. Each row shows the view's name, page and filters, who shared it and when it was last updated." />
@@ -161,7 +180,8 @@ Private views don't appear here. The page is available to members with **View sh
 - Each member can keep **50 private views** per screen. At the limit, **Create view** and **Save as new** are disabled. Sharing a view frees a slot.
 - Each account can have **50 shared views** per screen.
 - Making a shared view private fails if the member it goes to already has 50 private views on that screen.
-- View names can be up to 200 characters.
+- Each member can keep **20 private folders** per screen, and each account **20 shared folders** per screen.
+- View and folder names can be up to 200 characters.
 
 ## Counters
 

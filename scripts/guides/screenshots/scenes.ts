@@ -69,6 +69,9 @@ const GUIDE_API = {
   passingSession: '01a0e88b-ddc4-77ac-b5a5-0da4142068f1',
   failingSession: '01a0e88c-0faa-77e8-a702-7d50a59bd061',
 }
+const GUIDE_LLM = {
+  failingSession: '01a2a51b-ae86-764b-8c97-538de67f68c5',
+}
 const GUIDE_UPTIME = {
   group: 6887126,
   ssl: '66c3df01-432a-4baa-a7ab-e296fc4be8a1',
@@ -81,6 +84,45 @@ const GUIDE_UPTIME = {
 // chrome.
 
 export const scenes: Scene[] = [
+  // Guide: Monitor an LLM system for downtime and wrong answers
+  {
+    id: 'guide-llm-result-failing',
+    name: 'Docs guide (LLM monitoring): semantic correctness below the pass mark in a test session',
+    tags: ['guide-llm-monitoring', 'docs', 'multistep', 'check-result'],
+    url: `/test-sessions/${GUIDE_LLM.failingSession}`,
+    viewport: { width: 1440, height: 1500 },
+    delay: 3000,
+    setup: async (page) => {
+      await page.locator('a', { hasText: 'Support bot answers a late return correctly' }).first().click({ timeout: 10000 }).catch(() => {})
+      await page.waitForTimeout(4000)
+      await page.getByText('Errors (1)').first().click({ timeout: 10000 }).catch(() => {})
+      await page.waitForTimeout(2000)
+      // Collapse the judge step so its three model calls don't crowd the list.
+      await page.getByText('have the judge score the rest').locator('xpath=preceding::*[name()="svg"][1]').click({ timeout: 5000 }).catch(() => {})
+      await page.waitForTimeout(1000)
+    },
+    clip: { x: 240, y: 222, width: 1200, height: 560 },
+  },
+  {
+    id: 'guide-llm-checks-passing',
+    name: 'Docs guide (LLM monitoring): uptime monitors and the Multistep check on the home list',
+    tags: ['guide-llm-monitoring', 'docs', 'multistep', 'home'],
+    url: '/?q=tags:is:%27guide-llm-monitoring%27',
+    viewport: { width: 1440, height: 1000 },
+    delay: 3000,
+    clip: { x: 240, y: 116, width: 1200, height: 440 },
+  },
+  // Capture this one while the account variable BOT_RELEASE=stale is set, so the deployed answer check is failing.
+  {
+    id: 'guide-llm-answer-failing',
+    name: 'Docs guide (LLM monitoring): the answer check failing on its schedule while the uptime monitors pass',
+    tags: ['guide-llm-monitoring', 'docs', 'multistep', 'home'],
+    url: '/?q=tags:is:%27guide-llm-monitoring%27',
+    viewport: { width: 1440, height: 1000 },
+    delay: 3000,
+    clip: { x: 240, y: 116, width: 1200, height: 440 },
+  },
+
   // Guide: Run checks on every deploy
   {
     id: 'guide-checks-on-deploy-session',

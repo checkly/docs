@@ -284,7 +284,7 @@ npx checkly incidents update <id> [options]
 | Option | Required | Description |
 |--------|----------|-------------|
 | `--message` | yes | Update message. |
-| `--status` | - | Incident progress status: `investigating`, `identified`, or `monitoring`. Default: `investigating`. |
+| `--status` | - | Incident progress status: `investigating`, `identified`, or `monitoring`. If omitted, the incident keeps its current status. |
 | `--severity` | - | Update the overall incident severity: `minor`, `medium`, `major`, or `critical`. |
 | `--notify-subscribers` | - | Notify status page subscribers. Default: `true`. Use `--no-notify-subscribers` to disable. |
 | `--output, -o` | - | Output format: `table`, `json`, or `md`. Default: `table`. |
@@ -305,9 +305,9 @@ npx checkly incidents update <id> --message="We have identified the root cause."
 
 </ResponseField>
 
-<ResponseField name="--status" type="string" default="investigating">
+<ResponseField name="--status" type="string">
 
-Set the incident progress status. Available values: `investigating`, `identified`, `monitoring`.
+Set the incident progress status. Available values: `investigating`, `identified`, `monitoring`. If omitted, the incident keeps its current status, so an update to a resolved incident doesn't reopen it.
 
 **Usage:**
 
@@ -357,7 +357,7 @@ npx checkly incidents update <id> --message="..." --output=json
 ### Update Examples
 
 ```bash Terminal
-# Post an investigating update
+# Post an update without changing the status
 npx checkly incidents update <id> --message="We are looking into the issue."
 
 # Mark the root cause as identified

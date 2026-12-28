@@ -116,6 +116,24 @@ new WebhookAlertChannel('webhook-channel-1', {
 ```
 </ResponseField>
 
+<ResponseField name="errorTemplate" type="string">
+The request body template for Errors notifications, sent instead of `template` when an error group is created, regresses or is resolved. Used only when `webhookType` is unset. Without it, a webhook that sets its own `template` receives no Errors notifications, and one that doesn't sends Checkly's built-in Errors payload. A template that reads `{{ALERT_STATUS}}` makes the channel receive resolved-error notifications by default.
+
+{/* typecheck-wrap: WebhookAlertChannel */}
+```ts highlight={5-9}
+new WebhookAlertChannel('webhook-channel-1', {
+  name: 'Errors webhook',
+  method: 'POST',
+  url: new URL('https://example.com/errors'),
+  errorTemplate: `{
+    "title":"{{ALERT_TITLE}}",
+    "status":"{{ALERT_STATUS}}",
+    "link":"{{ERROR_GROUP_LINK}}"
+  }`,
+})
+```
+</ResponseField>
+
 <ResponseField name="headers" type="array">
 An array of `{ key, value }` objects to define HTTP headers.
 

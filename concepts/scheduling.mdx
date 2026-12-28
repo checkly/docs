@@ -7,7 +7,7 @@ canonical: 'https://www.checklyhq.com/docs/concepts/scheduling/'
 
 ## Scheduling Strategies
 
-Checkly provides two scheduling strategies for running checks: **Round-robin** or **Parallel scheduling**. To select a scheduling strategy go to ‘Scheduling and locations’ when creating or editing a check.
+Checkly provides two scheduling strategies for running checks: **Round-robin** or **Parallel scheduling**. You select the strategy when creating or editing a check, next to its [frequency and locations](#change-how-often-or-where-a-check-runs).
 
 ### Round-robin
 
@@ -32,6 +32,24 @@ Checkly runs each check on a fixed interval, its frequency, not at specific cloc
 Each run is scheduled one interval after the previous one, so you can't pick the clock time a check runs at. For the values you can choose, see the **Available frequencies** list on each construct reference, for example [BrowserCheck](/constructs/browser-check) or [UrlMonitor](/constructs/url-monitor).
 
 If you need a check to run at a specific time of day, trigger it on your own schedule, for example from a cron job or CI workflow, with [`checkly trigger`](/cli/checkly-trigger) or the [Checkly API](/api-reference).
+
+## Change how often or where a check runs
+
+To change the frequency, scheduling strategy or locations of an existing check in the Checkly web app, open the check and click **Edit**. The next steps depend on the type of check.
+
+**Browser checks, Multistep checks and Playwright Check Suites:**
+
+1. Click **Settings** and open **Scheduling & Locations**.
+2. Move the **Frequency** slider, for example from 10 to 30 minutes, or select other locations.
+3. Click **Apply & Close**.
+4. Click **Save**. For a Playwright Check Suite, the button is **Save check**. Until you save, the check keeps its old schedule.
+
+**API checks and uptime monitors, such as URL and DNS monitors:**
+
+1. Scroll down to **Frequency**, **Scheduling strategy** and **Locations**, and make your changes.
+2. Click **Save** at the top of the page.
+
+If the check belongs to a group that overrides locations or the scheduling strategy, change them in the [group's settings](/platform/groups).
 
 ## Best Practices
 

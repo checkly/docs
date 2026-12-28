@@ -19,7 +19,7 @@ Learn more about gRPC monitors in [the gRPC monitor overview](/detect/uptime-mon
 
 Use gRPC monitors to verify that your gRPC services are reachable, responding correctly, and meeting performance expectations. Monitors run in two modes:
 
-- **BEHAVIOR** — Invokes a unary gRPC method and asserts on the response
+- **BEHAVIOR** — Invokes a unary or streaming gRPC method and asserts on the response
 - **HEALTH** — Queries the standard `grpc.health.v1.Health/Check` endpoint
 
 <Accordion title="Prerequisites">
@@ -77,7 +77,7 @@ new GrpcMonitor('grpc-behavior-1', {
       tls: true,
       serviceDefinition: 'REFLECTION',
       method: 'users.UserService/GetUser',
-      message: '{"userId": "health-probe"}',
+      message: { userId: 'health-probe' },
       metadata: [{ key: 'authorization', value: 'Bearer {{GRPC_TOKEN}}' }],
     },
     assertions: [
@@ -116,7 +116,7 @@ new GrpcMonitor('grpc-flatbuffers', {
       encoding: 'FLATBUFFERS',
       bfbsContent: readFileSync('schema.bfbs').toString('base64'),
       method: 'example.Greeter/Greet',
-      message: JSON.stringify({ name: 'Checkly' }),
+      message: { name: 'Checkly' },
     },
     assertions: [
       GrpcAssertionBuilder.statusCode().equals(0),
@@ -131,6 +131,85 @@ Do not set `serviceDefinition` or `protoContent` for FlatBuffers. The compiled `
 </Note>
 
 Recompile the `.fbs` source whenever it changes. Checkly uploads the compiled `.bfbs` content and does not compile the source schema during a test or deployment.
+
+## Use streaming methods
+
+The monitor calls a method the way its service definition declares it: unary, server streaming, client streaming or bidirectional streaming. Client and bidirectional streaming methods, those with `stream` before the request type in the `.proto` definition, take `messages`, an array of request messages that the monitor sends once, in order. Unary and server streaming methods take `message`. The CLI can't check which one a method needs, so the wrong one deploys and every run fails. Server and bidirectional streaming methods return a JSON array of the received messages, so assertions address a message by its index, such as `'$[0].price'`. For the rules and limits, see [Streaming methods](/detect/uptime-monitoring/grpc-monitors/configuration#streaming-methods).
+
+A client streaming method sends the sequence and receives one response:
+
+```ts grpc-client-streaming.check.ts
+import { GrpcAssertionBuilder, GrpcMonitor } from 'checkly/constructs'
+
+new GrpcMonitor('grpc-client-streaming', {
+  name: 'Upload batch',
+  request: {
+    url: 'grpc.example.com',
+    port: 443,
+    grpcConfig: {
+      mode: 'BEHAVIOR',
+      method: 'example.Uploads/UploadBatch',
+      messages: [{ item: 'first' }, { item: 'second' }, { item: 'third' }],
+    },
+    assertions: [
+      GrpcAssertionBuilder.statusCode().equals(0),
+      GrpcAssertionBuilder.responseMessage('$.received').equals(3),
+    ],
+  },
+})
+```
+
+Use `streamTermination` to stop reading a stream that stays open. This bidirectional streaming monitor stops after 5 seconds:
+
+```ts grpc-bidirectional-streaming.check.ts
+import { GrpcAssertionBuilder, GrpcMonitor } from 'checkly/constructs'
+
+new GrpcMonitor('grpc-bidirectional-streaming', {
+  name: 'Chat exchange',
+  request: {
+    url: 'grpc.example.com',
+    port: 443,
+    grpcConfig: {
+      mode: 'BEHAVIOR',
+      method: 'example.Chat/Exchange',
+      messages: [{ text: 'hello' }, { text: 'status' }],
+      streamTermination: { durationSeconds: 5 },
+    },
+    assertions: [
+      GrpcAssertionBuilder.responseMessage('$[0].text').notEmpty(),
+    ],
+  },
+})
+```
+
+A server streaming method keeps the single `message`. This monitor stops after 5 received messages, or after 5 seconds if fewer arrive:
+
+```ts grpc-server-streaming.check.ts
+import { GrpcAssertionBuilder, GrpcMonitor } from 'checkly/constructs'
+
+new GrpcMonitor('grpc-server-streaming', {
+  name: 'Price feed',
+  request: {
+    url: 'grpc.example.com',
+    port: 443,
+    grpcConfig: {
+      mode: 'BEHAVIOR',
+      method: 'example.Prices/Subscribe',
+      message: { symbol: 'ACME' },
+      streamTermination: { durationSeconds: 5, maxMessages: 5 },
+    },
+    assertions: [
+      GrpcAssertionBuilder.responseMessage('$[0].price').notEmpty(),
+    ],
+  },
+})
+```
+
+A stream that sends no messages doesn't fail the monitor unless an assertion checks the messages. To require a number of messages, assert on `$.length`, for example `GrpcAssertionBuilder.responseMessage('$.length').greaterThan(0)`.
+
+<Note>
+A run that stops at a `streamTermination` limit records gRPC status `1` (CANCELLED), because the server never sends its final status. Don't assert `statusCode().equals(0)` on these monitors; assert on the response messages instead.
+</Note>
 
 ## Configuration
 
@@ -210,7 +289,9 @@ gRPC-specific call configuration nested inside `request`.
 | `serviceDefinition` | `string` | <NotSupported label="Not required" /> | `'REFLECTION'` | How to resolve the method schema: `'REFLECTION'` \| `'PROTO_FILE'`. BEHAVIOR mode only. |
 | `protoContent` | `string` | <NotSupported label="Not required" /> | - | Inline `.proto` file content. Required when `serviceDefinition` is `'PROTO_FILE'`. |
 | `bfbsContent` | `string` | FLATBUFFERS | - | Base64-encoded compiled `.bfbs` schema. Required when `encoding` is `'FLATBUFFERS'`. |
-| `message` | `string` | <NotSupported label="Not required" /> | - | JSON-encoded request payload. BEHAVIOR mode only. |
+| `message` | JSON value | <NotSupported label="Not required" /> | - | Request payload. A string is read as JSON text, such as `'{"name": "Checkly"}'`; any other value is sent as JSON. Used by unary and server streaming methods, not allowed for other methods or with `messages`. BEHAVIOR mode only. |
+| `messages` | `array` | Client and bidirectional streaming | - | Request messages as JSON values, sent once, in order: 1 to 100 messages, at most 64 KiB in total. Required for client and bidirectional streaming methods, not allowed for other methods or with `message`. BEHAVIOR mode only. |
+| `streamTermination` | `{ durationSeconds?: number, maxMessages?: number }` | <NotSupported label="Not required" /> | - | Stops reading a server or bidirectional stream at the first limit reached. `durationSeconds`: more than 0, at most 180 and less than `timeout`. `maxMessages`: 1 to 10,000 received messages. Set at least one. BEHAVIOR mode only. |
 | `service` | `string` | <NotSupported label="Not required" /> | - | Service name to health-check. HEALTH mode only. Leave empty to query overall server health. |
 
 </ResponseField>
@@ -263,7 +344,7 @@ Use `GrpcAssertionBuilder` to define assertions for the `request` of a `GrpcMoni
 - `responseTime()`: Assert the total response time (DNS + connect + call) in milliseconds
 - `statusCode()`: Assert the numeric gRPC status code (`0` = OK, `14` = UNAVAILABLE, etc.)
 - `healthCheckStatus()`: Assert the health status by its **numeric** value (HEALTH mode). The runner evaluates this as a number — not a string. Enum mapping: `UNKNOWN=0`, `SERVING=1`, `NOT_SERVING=2`, `SERVICE_UNKNOWN=3`
-- `responseMessage(property?)`: Assert against the JSON response body (BEHAVIOR mode), with an optional JSON path (e.g. `'$.name'`)
+- `responseMessage(property?)`: Assert against the JSON response body (BEHAVIOR mode), with an optional JSON path (e.g. `'$.name'`). For server and bidirectional streaming methods, the body is an array of the received messages (e.g. `'$[0].name'`)
 - `textBody(property?)`: Assert against the raw response body as text
 - `responseMetadata(property?)`: Assert against response metadata (header) values returned by the server, identified by key
 
@@ -431,7 +512,7 @@ service OrderService { rpc GetOrder (GetOrderRequest) returns (Order); }
 message GetOrderRequest { string order_id = 1; }
 message Order { string order_id = 1; string status = 2; }`,
       method: 'orders.OrderService/GetOrder',
-      message: '{"orderId": "probe-001"}',
+      message: { orderId: 'probe-001' },
     },
     assertions: [
       GrpcAssertionBuilder.statusCode().equals(0),

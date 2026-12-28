@@ -1,0 +1,90 @@
+---
+title: 'Overrides and coverage requests'
+description: 'Swap on-call shifts with overrides, and ask teammates to cover your shifts with coverage requests.'
+sidebarTitle: 'Overrides and coverage'
+canonical: 'https://www.checklyhq.com/docs/communicate/on-call/overrides-and-coverage/'
+---
+
+<Note>
+On-call and incident response are in beta and available on [Enterprise plans](https://www.checklyhq.com/pricing/). To turn them on for your account, contact your account executive or [contact us in the Checkly Web App](https://app.checklyhq.com/?support=true).
+</Note>
+
+Overrides and coverage requests change who is on call for a period, without editing the rotations.
+
+| | Override | Coverage request |
+| --- | --- | --- |
+| Who starts it | Anyone who can [add overrides](/admin/team-management/permissions#on-call) to the schedule | The person whose shift it is |
+| What it does | Puts someone else on call for a set period | Asks teammates to take the shift |
+| When it applies | From the start you set, now or later | When someone accepts it |
+
+## Overrides
+
+An override puts one person on call instead of the scheduled people, for a set period. It can cover one rotation or the whole schedule.
+
+### Add an override
+
+1. Open a schedule and click **Add override**. You can do this from the **Calendar** or the **Overrides** tab.
+2. Under **Covers**, choose **Whole schedule** or one rotation.
+3. Under **Who takes over**, pick the person.
+4. Set the time:
+   - **Cover** offers shortcuts: **Rest of shift** (or **Whole shift** before it starts), **Next hour** and **Next day**. Choose **Custom** to set your own times.
+   - **Starts** sets the start. Click **Now** to start right away.
+   - **Ends** takes a date and time with **On date**, or a length with **Duration**.
+   - **Timezone** sets the zone these times are read in. It defaults to the timezone the calendar shows.
+5. Check the preview, then click **Create override**.
+
+![The New override form](/images/docs/images/on-call/oncall_new_override.png)
+
+The preview shows each rotation, the override, and the **Final** row with who will be on call.
+
+### See and remove overrides
+
+The **Overrides** tab lists overrides under **Active now**, **Upcoming** and **Past**. Expand an override to see its details. Click **Remove** to end it. It stays under **Past**.
+
+![The Overrides tab with one active and two upcoming overrides](/images/docs/images/on-call/oncall_overrides.png)
+
+## Coverage requests
+
+When you cannot take one of your shifts, ask your teammates to cover it.
+
+### Request coverage
+
+1. Click **Request coverage**. It appears next to your current shift on [My on-call](/communicate/on-call/my-on-call), and on your own shifts in the schedule calendar.
+2. Check which shift you are asking about. Depending on where you started, pick **Your shift**, or the **Rotation** and **Coverage window**.
+3. Adjust **Starts** and **Ends** if you only need part of the shift covered.
+4. Add a **Note (optional)** for your teammates.
+5. Click **Request coverage**.
+
+### Request coverage from Slack
+
+In Slack, type `/checkly coverage`. Add a schedule or account name, such as `/checkly coverage platform`, to shorten the list of rotations. A **Request coverage** form opens:
+
+1. Pick the rotation under **Account, schedule, and rotation**.
+2. Set **Coverage starts** and **Coverage ends**.
+3. Optionally, add a **Note** for your teammates.
+4. Submit the form.
+
+Checkly replies with a link to the request, visible only to you.
+
+This needs the [Checkly Slack app](/integrations/alerts/slack) connected under **Integrations**. Your Slack email must match exactly one Checkly user.
+
+### Accept or cancel a request
+
+Open requests appear on the schedule's **Requests** tab and on **My on-call**. Teammates who can take the shift also get them by email and in the [mobile app](/communicate/on-call/mobile-app), and the schedule's [Slack announcements](/communicate/on-call/schedules#schedule-settings) post them when they are on.
+
+- A teammate who can take the shift clicks **Accept request**. Checkly then creates an override that puts them on call for the requested period, and emails the person who asked. They also get a Slack direct message if the Checkly Slack app is connected and their email matches a Slack user, and a push notification if they are signed in to the mobile app.
+- In Slack, a teammate can click **Accept** on the request that the schedule's Slack announcements posted. Their Slack email must match exactly one Checkly user.
+- The person who asked can click **Cancel request**. If they have left the account, anyone who can add overrides can cancel it.
+
+![The Requests tab with one open coverage request](/images/docs/images/on-call/oncall_coverage_requests.png)
+
+Each request shows its status:
+
+| Status | Meaning |
+| --- | --- |
+| **Waiting** | Nobody has accepted the request yet. |
+| **Accepted** | A teammate took the shift. |
+| **Cancelled** | The person who asked cancelled it. |
+| **Expired** | The requested period ended before anyone accepted it. |
+
+Past requests appear under **History**.

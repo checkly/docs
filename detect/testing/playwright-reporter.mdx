@@ -1,6 +1,6 @@
 ---
 title: 'Playwright Reporter'
-description: 'Learn how to use the Checkly Playwright Reporter.'
+description: 'Configure the Checkly Playwright Reporter to upload test results, traces, screenshots, and videos from CI runs.'
 sidebarTitle: 'Using the Playwright Reporter'
 canonical: 'https://www.checklyhq.com/docs/detect/testing/playwright-reporter/'
 ---
@@ -153,7 +153,16 @@ export default defineConfig({
 | `showProgress` | `boolean` | `true` | Display real-time test progress |
 | `printSteps` | `boolean` | `false` | Display individual test steps |
 | `showSummaryTable` | `boolean` | `true` | Display per-project results table |
+| `showFailures` | `boolean` | `true` | List failed tests above the results table. Needs `showSummaryTable` |
+| `showSlowTests` | `boolean` | `true` | List slow test files above the results table, based on Playwright's `reportSlowTests` setting. Needs `showSummaryTable` |
+| `enabled` | `boolean` | `true` | Set to `false` to turn the reporter off without removing it from the configuration |
+| `environment` | `string` | `NODE_ENV`, or `test` when unset | Value of the **environment** field of the test session |
+| `onSessionCreated` | `function` | - | Called with the `id` and `url` of the test session once it exists |
+| `githubStepSummary` | `boolean` | `true` | On GitHub Actions, add a summary of the test run to the job summary |
+| `githubOutput` | `boolean` | `true` | On GitHub Actions, set the step outputs `checkly-session-id` and `checkly-session-url` |
 | `scrubbing` | `false \| object` | See [Secret Scrubbing](#secret-scrubbing) | Control sensitive data removal from reports and traces |
+
+`showFailures`, `showSlowTests`, `enabled`, `environment`, `onSessionCreated`, `githubStepSummary`, `githubOutput` and their `CHECKLY_` [environment variables](#environment-variables) need v1.16.0 or later of the reporter.
 
 **Output files** (written to `outputDir`):
 - `checkly-report.json` - JSON test report
@@ -166,7 +175,11 @@ export default defineConfig({
 | `CHECKLY_API_KEY` | Your Checkly API key |
 | `CHECKLY_ACCOUNT_ID` | Your Checkly account ID |
 | `CHECKLY_REPORTER_DEBUG` | Set to `true` for detailed debug output |
-| `NODE_ENV` | Sets the **environment** field for uploaded test sessions. Defaults to `test` when unset |
+| `CHECKLY_REPORTER_ENABLED` | Set to `false` to turn the reporter off |
+| `CHECKLY_ENVIRONMENT` | Sets the **environment** field for uploaded test sessions. Overrides the `environment` option |
+| `CHECKLY_GITHUB_STEP_SUMMARY` | Set to `false` to turn off the job summary on GitHub Actions |
+| `CHECKLY_GITHUB_OUTPUT` | Set to `false` to turn off the step outputs on GitHub Actions |
+| `NODE_ENV` | Sets the **environment** field when neither `CHECKLY_ENVIRONMENT` nor `environment` is set. Defaults to `test` |
 
 <Warning>
 **Security Note**: Always use environment variables for credentials. Never commit API keys to version control.
@@ -307,6 +320,7 @@ Automatically detects git information (branch, commit, author) from:
 
 - GitHub Actions, GitLab CI, CircleCI, Travis CI
 - Jenkins, Azure DevOps, Bitbucket Pipelines
+- Buildkite, AWS CodeBuild, Vercel, Woodpecker CI, Drone CI, and TeamCity (commit only), from v1.16.0 on
 - Local git repository (when running locally)
 
 ### Test Step Source Code

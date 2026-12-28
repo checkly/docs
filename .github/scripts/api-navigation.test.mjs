@@ -127,6 +127,22 @@ test('HTML cleanup preserves valid JSON and Markdown line breaks', (t) => {
   assert.deepEqual(cleaned, spec);
 });
 
+test('spec cleanup drops fixed dates that stand in for a default of now', (t) => {
+  const { root, spec, run } = fixture(t);
+  const filename = join(root, 'api-reference/openapi.json');
+  const properties = {
+    postedAt: { type: 'string', format: 'date-time', default: '2026-12-24T22:59:04.451Z', description: 'Defaults to now.' },
+    notify: { type: 'boolean', default: false },
+    default: { type: 'string', format: 'date-time' },
+  };
+  spec.components = { schemas: { Update: { type: 'object', properties } } };
+  writeFileSync(filename, JSON.stringify(spec));
+  const result = run('clean-openapi.mjs', filename);
+  assert.equal(result.status, 0, result.stderr);
+  delete properties.postedAt.default;
+  assert.deepEqual(JSON.parse(readFileSync(filename, 'utf8')), spec);
+});
+
 test('group badges follow all child operations and stale badges fail validation without rewriting navigation', (t) => {
   const { root, spec, docs, run } = fixture(t);
   const group = docs.navigation.tabs[0].pages[0].pages[0];

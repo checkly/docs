@@ -7,7 +7,7 @@ canonical: 'https://www.checklyhq.com/docs/cli/attaching-git-metadata/'
 
 import CliEnvVars from "/snippets/cli-env-vars.mdx"
 
-The CLI can attach git metadata like `branch`, `commit sha`, `owner` and more when executing the `test --record` and `deploy` commands. This way you can keep track of 
+The CLI can attach git metadata like `branch`, `commit sha`, `owner` and more when executing the `test`, `trigger` and `deploy` commands. This way you can keep track of 
 your test sessions and deployed resources in the UI and cross-reference them with any updates to your code.
 
 For example, in the screenshot below we ran a **test session** from our CI server after the project was deployed to our 
@@ -37,6 +37,18 @@ Or, if you want to set repo URL you invoke:
 
 ```bash Terminal
 CHECKLY_REPO_URL="https://my.git.solution/project/" npx checkly test
+```
+
+### Outside a Git repository
+
+Release tools often run the CLI from an unpacked artifact, where there is no Git repository to read from. Set the values you know, and the CLI attaches them to the session. From CLI v10.15.2, each one works on its own, so you don't need a commit SHA or a repo URL:
+
+```bash Terminal
+CHECKLY_REPO_BRANCH="release/42" \
+CHECKLY_REPO_COMMIT_OWNER="Jane Doe" \
+CHECKLY_REPO_COMMIT_MESSAGE="Release 42" \
+CHECKLY_TEST_ENVIRONMENT="staging" \
+npx checkly trigger --tags smoke
 ```
 
 ## Working with multiple repositories

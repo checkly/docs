@@ -8,7 +8,15 @@ canonical: 'https://www.checklyhq.com/docs/integrations/iac/terraform/troublesho
 This page covers common issues users have run into while using the Checkly Terraform provider, together with their likely root cause.
 
 ## Error: 402 payment required
-You might have reached the maximum number of checks you can create on your account. Contact Checkly Support via our chat widget to talk about options. 
+Your account reached a limit, or a check uses something your [plan](https://www.checklyhq.com/pricing/) doesn't include. `terraform apply` fails with this error, but `terraform plan` doesn't report it. The text after `402 Payment Required` names the cause, one at a time:
+
+* **Location:** `Selected locations are not part of the current plan` means the check uses a location your plan doesn't include, and `Your current plan supports up to 3 run locations` on its own means it uses too many. Both messages list the regions you can use. Change `locations` on the check, or on its group if the group sets them. See [which locations each plan includes](/concepts/locations#what-are-locations).
+* **Frequency:** `check frequency isn’t supported on your plan` means the check runs more often than your plan allows. Use a longer interval.
+* **Retries:** `Multiple retries (FIXED, LINEAR or EXPONENTIAL) aren’t supported on your plan` means an uptime monitor uses a retry strategy your plan doesn't include. See [retries on uptime monitors](/communicate/alerts/retries#retries-on-uptime-monitors).
+* **Scheduling:** `Parallel scheduling isn’t supported on your plan` means an uptime monitor sets `run_parallel = true`. Set it to `false`.
+* **Number of checks:** `You've reached your Uptime Monitors limit`, or the same message for another check type, means you can't create more checks of that type.
+
+To use more than your plan includes, upgrade your plan or contact Checkly Support via our chat widget.
 
 ## Alert channel has 0 out of 0 subscribers
 You might have forgotten to [subscribe checks and groups](/integrations/iac/terraform/alerting#alert-channel-subscriptions) to your alert channel.

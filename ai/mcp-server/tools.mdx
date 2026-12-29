@@ -28,7 +28,7 @@ Use Checkly to show which accounts I can access.
 
 | Tool | Type | Description |
 | --- | --- | --- |
-| `list-check-stats` | Read | Return a paginated, filterable list of checks with current pass, fail, and degraded status. Set `includeReliability` to also return availability, response-time percentiles, and ICMP latency or packet loss over a quick range. |
+| `list-check-stats` | Read | Return a paginated, filterable list of checks with current pass, fail, and degraded status. Set `includeReliability` to also return availability, response-time percentiles, and ICMP latency or packet loss over a quick range, or `availabilityByLocation` to split availability by location. |
 | `get-check` | Read | Return the full configuration of one check: schedule, locations, alert settings, and the type-specific configuration such as `request`, `script`, or `heartbeat`. |
 | `get-check-type-schema` | Read | Return the JSON Schema of the `check` payload for one check type, for either the create or the update operation. |
 | `create-check` | Write | Create a check of any supported type from a JSON configuration. The check is created standalone, outside any Checkly CLI project. |
@@ -50,7 +50,8 @@ For large accounts, start with `list-check-stats` filters instead of asking for 
 - `status`: filter by `passing`, `failing`, or `degraded`.
 - `limit` and `page`: page through matching checks. The default page size is 25 and the maximum is 100.
 - `includeReliability`: set to `true` to include availability, response-time percentiles, and ICMP latency or packet-loss metrics.
-- `range`: set the analytics range when `includeReliability` is `true`. The default is `last24Hours`.
+- `availabilityByLocation`: set to `true` to include each check's availability and number of runs in each location, lowest availability first, and its availability over all locations. It cannot be combined with `includeReliability`. Heartbeat monitors have no locations and return only their overall availability.
+- `range`: set the analytics range when `includeReliability` or `availabilityByLocation` is `true`. `last24Hours` (the default), `last7Days`, and `last30Days` end now. `thisWeek` starts with the current calendar week. `lastWeek` and `lastMonth` cover the previous full calendar week or month.
 
 The response includes pagination metadata (`length`, `total`, `page`, `limit`, and `totalPages`) plus the applied `filters`, so your client can continue with the next page only when needed.
 
@@ -83,6 +84,10 @@ Example prompts:
 
 ```text title="Prompt" wrap
 Show me the first page of failing API checks tagged production, then summarize what changed in their latest results.
+```
+
+```text title="Prompt" wrap
+Show me the availability of the checks tagged production over the last 30 days, split by location.
 ```
 
 ```text title="Prompt" wrap

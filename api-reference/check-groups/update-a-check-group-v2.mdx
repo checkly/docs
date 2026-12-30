@@ -2,3 +2,11 @@
 openapi: put /v2/check-groups/{id}
 canonical: 'https://www.checklyhq.com/docs/api-reference/check-groups/update-a-check-group-v2/'
 ---
+
+<Warning>
+When you send `environmentVariables`, the list replaces all variables and secrets of the group. Any variable that is not in the list is deleted.
+
+The API returns every secret with the value `null`. If you send a secret back with `null` or an empty value, the secret is deleted and the API still responds with `200`. Send the real value of every secret you want to keep.
+
+To update a group without changing its variables and secrets, leave `environmentVariables` out of the request.
+</Warning>

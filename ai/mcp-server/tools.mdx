@@ -50,7 +50,7 @@ For large accounts, start with `list-check-stats` filters instead of asking for 
 - `status`: filter by `passing`, `failing`, or `degraded`.
 - `limit` and `page`: page through matching checks. The default page size is 25 and the maximum is 100.
 - `includeReliability`: set to `true` to include availability, response-time percentiles, and ICMP latency or packet-loss metrics.
-- `availabilityByLocation`: set to `true` to include each check's availability and number of runs in each location, lowest availability first, and its availability over all locations. It cannot be combined with `includeReliability`. Heartbeat monitors have no locations and return only their overall availability.
+- `availabilityByLocation`: set to `true` to include each check's availability and number of runs in each location, lowest availability first, and its availability over all locations. A location that the check is set to run in but had no runs in the range comes last, with `0` runs and an availability of `null`. It doesn't count toward the overall availability. The option cannot be combined with `includeReliability`. Heartbeat monitors have no locations and return only their overall availability.
 - `range`: set the analytics range when `includeReliability` or `availabilityByLocation` is `true`. `last24Hours` (the default), `last7Days`, and `last30Days` end now. `thisWeek` starts with the current calendar week. `lastWeek` and `lastMonth` cover the previous full calendar week or month.
 
 The response includes pagination metadata (`length`, `total`, `page`, `limit`, and `totalPages`) plus the applied `filters`, so your client can continue with the next page only when needed.
